@@ -1,0 +1,234 @@
+'use client'
+
+import { useState } from 'react'
+import type { DailyLog } from '@/types'
+import { isLogComplete, countMetrics, formatDate } from '@/lib/utils'
+
+interface Props {
+  logs: DailyLog[]
+  startDate: string
+}
+
+const METRICS = [
+  { icon: '🥗', label: 'Diet',    done: (l: DailyLog) => l.diet_complete },
+  { icon: '🏃', label: 'Outdoor', done: (l: DailyLog) => l.outdoor_workout_complete },
+  { icon: '🏋️', label: 'Indoor',  done: (l: DailyLog) => l.indoor_workout_complete },
+  { icon: '💧', label: 'Water',   done: (l: DailyLog) => l.water_oz >= 64,   detail: (l: DailyLog) => `${l.water_oz} oz` },
+  { icon: '📖', label: 'Reading', done: (l: DailyLog) => l.pages_read >= 10, detail: (l: DailyLog) => `${l.pages_read} pg` },
+]
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+function getMonthGrid(year: number, month: number): (Date | null)[] {
+  const firstDay = new Date(year, month, 1).getDay()
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const cells: (Date | null)[] = []
+  for (let i = 0; i < firstDay; i++) cells.push(null)
+  for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(year, month, d))
+  return cells
+}
+
+function toDateStr(d: Date): string {
+  return d.toLocaleDateString('en-CA')
+}
+
+export default function ProfileCalendar({ logs, startDate }: Props) {
+  const today = new Date()
+  const todayStr = toDateStr(today)
+
+  const [month, setMonth] = useState(() => {
+    const t = new Date()
+    return new Date(t.getFullYear(), t.getMonth(), 1)
+  })
+  const [selected, setSelected] = useState<string | null>(null)
+
+  const logMap = new Map(logs.map(l => [l.log_date, l]))
+
+  const year = month.getFullYear()
+  const monthIdx = month.getMonth()
+  const cells = getMonthGrid(year, monthIdx)
+
+  const monthLabel = month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+
+  function prevMonth() {
+    setSelected(null)
+    setMonth(new Date(year, monthIdx - 1, 1))
+  }
+  function nextMonth() {
+    setSelected(null)
+    setMonth(new Date(year, monthIdx + 1, 1))
+  }
+
+  function handleDayClick(dateStr: string) {
+    if (!logMap.has(dateStr)) return
+    setSelected(prev => (prev === dateStr ? null : dateStr))
+  }
+
+  const selectedLog = selected ? logMap.get(selected) ?? null : null
+
+  return (
+    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+      {/* Month nav */}
+      <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
+        <h3 className="font-semibold text-gray-900">Calendar</h3>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={prevMonth}
+            className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors"
+          >
+            ‹
+          </button>
+          <span className="text-sm font-medium text-gray-700 w-36 text-center">{monthLabel}</span>
+          <button
+            onClick={nextMonth}
+            disabled={month >= new Date(today.getFullYear(), today.getMonth(), 1)}
+            className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors disabled:opacity-30"
+          >
+            ›
+          </button>
+        </div>
+      </div>
+
+      <div className="p-4">
+        {/* Day-of-week headers */}
+        <div className="grid grid-cols-7 mb-1">
+          {DAYS.map(d => (
+            <div key={d} className="text-center text-xs text-gray-400 font-medium py-1">{d}</div>
+          ))}
+        </div>
+
+        {/* Day cells */}
+        <div className="grid grid-cols-7 gap-1">
+          {cells.map((date, i) => {
+            if (!date) return <div key={`empty-${i}`} />
+
+            const dateStr = toDateStr(date)
+            const log = logMap.get(dateStr) ?? null
+            const isToday = dateStr === todayStr
+            const isFuture = dateStr > todayStr
+            const isBeforeStart = dateStr < startDate
+            const isSelected = selected === dateStr
+            const complete = isLogComplete(log)
+            const n = countMetrics(log)
+
+            let bg = 'bg-gray-50'
+            let text = 'text-gray-300'
+
+            if (!isFuture && !isBeforeStart) {
+              if (!log) {
+                bg = 'bg-gray-50'
+                text = 'text-gray-400'
+              } else if (complete) {
+                bg = isSelected ? 'bg-teal-600' : 'bg-teal-500'
+                text = 'text-white'
+              } else if (n >= 3) {
+                bg = isSelected ? 'bg-teal-200' : 'bg-teal-100'
+                text = isSelected ? 'text-teal-900' : 'text-teal-700'
+              } else if (n >= 1) {
+                bg = isSelected ? 'bg-amber-200' : 'bg-amber-100'
+                text = isSelected ? 'text-amber-900' : 'text-amber-700'
+              } else {
+                bg = 'bg-gray-50'
+                text = 'text-gray-400'
+              }
+            }
+
+            const clickable = !!log
+
+            return (
+              <button
+                key={dateStr}
+                onClick={() => handleDayClick(dateStr)}
+                disabled={!clickable}
+                className={`
+                  relative aspect-square rounded-xl flex flex-col items-center justify-center
+                  ${bg} ${text} text-xs font-semibold
+                  ${isToday ? 'ring-2 ring-teal-500 ring-offset-1' : ''}
+                  ${isSelected ? 'ring-2 ring-offset-1 ring-teal-700' : ''}
+                  ${clickable ? 'cursor-pointer hover:opacity-80' : 'cursor-default'}
+                  transition-all
+                `}
+              >
+                <span className="leading-none">{date.getDate()}</span>
+                {log && (
+                  <span className="text-[8px] leading-none mt-0.5 opacity-70">
+                    {complete ? '✓' : `${n}/5`}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+
+        {/* Legend */}
+        <div className="flex gap-3 mt-3 justify-end">
+          {[
+            { color: 'bg-teal-500', label: 'Complete' },
+            { color: 'bg-teal-100', label: 'Partial' },
+            { color: 'bg-amber-100', label: 'Incomplete' },
+          ].map(item => (
+            <span key={item.label} className="flex items-center gap-1 text-xs text-gray-400">
+              <span className={`w-2.5 h-2.5 rounded-sm ${item.color}`} />
+              {item.label}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Selected day detail */}
+      {selected && selectedLog && (
+        <div className="border-t border-gray-100 px-5 py-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="font-semibold text-gray-900 text-sm">{formatDate(selected)}</p>
+            <button
+              onClick={() => setSelected(null)}
+              className="text-gray-400 hover:text-gray-600 text-lg leading-none"
+            >
+              ×
+            </button>
+          </div>
+
+          <div className="grid grid-cols-5 gap-2">
+            {METRICS.map(m => {
+              const done = m.done(selectedLog)
+              return (
+                <div
+                  key={m.label}
+                  className={`flex flex-col items-center rounded-xl py-2 px-1 ${done ? 'bg-teal-50' : 'bg-red-50'}`}
+                >
+                  <span className="text-base leading-none">{m.icon}</span>
+                  <span className={`text-xs font-semibold mt-1 ${done ? 'text-teal-600' : 'text-red-400'}`}>
+                    {done ? '✓' : '✗'}
+                  </span>
+                  {'detail' in m && m.detail && (
+                    <span className={`text-[10px] mt-0.5 ${done ? 'text-teal-500' : 'text-red-300'}`}>
+                      {m.detail(selectedLog)}
+                    </span>
+                  )}
+                  <span className="text-[10px] text-gray-400 mt-0.5 text-center leading-tight">{m.label}</span>
+                </div>
+              )
+            })}
+          </div>
+
+          {selectedLog.progress_picture_url && (
+            <a
+              href={selectedLog.progress_picture_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block"
+            >
+              <img
+                src={selectedLog.progress_picture_url}
+                alt={`Progress photo ${formatDate(selected)}`}
+                className="w-full max-h-64 object-cover rounded-xl hover:opacity-90 transition-opacity"
+                style={{ objectPosition: 'top' }}
+              />
+              <p className="text-xs text-gray-400 mt-1 text-center">Tap to open full size</p>
+            </a>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
