@@ -101,6 +101,13 @@ export default function MemberCard({ member, rank, recentLogs }: Props) {
             </div>
           </div>
 
+          <Link
+            href={`/profile/${member.id}`}
+            className="shrink-0 bg-gray-900 hover:bg-black text-white text-xs font-semibold rounded-lg px-3 py-1.5 transition-colors"
+          >
+            View Progress →
+          </Link>
+
         </div>
 
         {/* Overall progress bar */}
@@ -113,17 +120,6 @@ export default function MemberCard({ member, rank, recentLogs }: Props) {
             <div className="h-full bg-teal-500 rounded-full transition-all" style={{ width: `${progressPct}%` }} />
           </div>
         </div>
-      </div>
-
-      {/* ── View Progress CTA ── */}
-      <div className="px-4 pb-2">
-        <Link
-          href={`/profile/${member.id}`}
-          className="flex items-center justify-between w-full text-xs font-semibold text-teal-600 hover:text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg px-3 py-2 transition-colors"
-        >
-          <span>View Progress</span>
-          <span>→</span>
-        </Link>
       </div>
 
       {/* ── TODAY metrics row (always visible) ── */}
