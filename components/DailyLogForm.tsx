@@ -14,19 +14,57 @@ interface Props {
 
 export default function DailyLogForm({ userId, existingLog, dietGuidelines: initialGuidelines, onSuccess }: Props) {
   const today = getTodayDate()
-  const [diet, setDiet] = useState(existingLog?.diet_complete ?? false)
-  const [outdoor, setOutdoor] = useState(existingLog?.outdoor_workout_complete ?? false)
-  const [indoor, setIndoor] = useState(existingLog?.indoor_workout_complete ?? false)
-  const [water, setWater] = useState(existingLog?.water_oz ?? 0)
-  const [pages, setPages] = useState(existingLog?.pages_read ?? 0)
+  const draftKey = `75hard-draft-${userId}-${today}`
+
+  function loadDraft() {
+    try {
+      const raw = localStorage.getItem(draftKey)
+      if (!raw) return null
+      return JSON.parse(raw) as { diet: boolean; outdoor: boolean; indoor: boolean; water: number; pages: number; picUrl: string | null }
+    } catch { return null }
+  }
+
+  const draft = existingLog ? null : loadDraft()
+
+  const [diet, setDiet] = useState(existingLog?.diet_complete ?? draft?.diet ?? false)
+  const [outdoor, setOutdoor] = useState(existingLog?.outdoor_workout_complete ?? draft?.outdoor ?? false)
+  const [indoor, setIndoor] = useState(existingLog?.indoor_workout_complete ?? draft?.indoor ?? false)
+  const [water, setWater] = useState(existingLog?.water_oz ?? draft?.water ?? 0)
+  const [pages, setPages] = useState(existingLog?.pages_read ?? draft?.pages ?? 0)
   const [picFile, setPicFile] = useState<File | null>(null)
-  const [picPreview, setPicPreview] = useState<string | null>(existingLog?.progress_picture_url ?? null)
-  const [picUrl, setPicUrl] = useState<string | null>(existingLog?.progress_picture_url ?? null)
+  const [picPreview, setPicPreview] = useState<string | null>(existingLog?.progress_picture_url ?? draft?.picUrl ?? null)
+  const [picUrl, setPicUrl] = useState<string | null>(existingLog?.progress_picture_url ?? draft?.picUrl ?? null)
   const [uploading, setUploading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
+
+  // Persist draft to localStorage on every change
+  useEffect(() => {
+    if (existingLog) return
+    try {
+      localStorage.setItem(draftKey, JSON.stringify({ diet, outdoor, indoor, water, pages, picUrl }))
+    } catch {}
+  }, [diet, outdoor, indoor, water, pages, picUrl])
+
+  // Auto-save to DB so teammates see live progress on their dashboards
+  useEffect(() => {
+    if (submitting || success) return
+    const timer = setTimeout(async () => {
+      await upsertDailyLog({
+        user_id: userId,
+        log_date: today,
+        diet_complete: diet,
+        outdoor_workout_complete: outdoor,
+        indoor_workout_complete: indoor,
+        water_oz: water,
+        pages_read: pages,
+        progress_picture_url: picUrl,
+      })
+    }, 800)
+    return () => clearTimeout(timer)
+  }, [diet, outdoor, indoor, water, pages, picUrl])
 
   // Dietary guidelines inline edit
   const [guidelines, setGuidelines] = useState(initialGuidelines ?? '')
@@ -100,6 +138,7 @@ export default function DailyLogForm({ userId, existingLog, dietGuidelines: init
       return
     }
 
+    try { localStorage.removeItem(draftKey) } catch {}
     setSuccess(true)
     setSubmitting(false)
     onSuccess?.()
