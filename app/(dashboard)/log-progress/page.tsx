@@ -61,6 +61,7 @@ export default function LogProgressPage() {
         </div>
         <DailyLogForm
           userId={profile.id}
+          today={today}
           existingLog={existingLog}
           dietGuidelines={profile.diet_guidelines}
           onSuccess={() => { window.location.href = '/' }}

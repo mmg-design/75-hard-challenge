@@ -7,13 +7,14 @@ import type { DailyLog } from '@/types'
 
 interface Props {
   userId: string
+  today?: string
   existingLog: DailyLog | null
   dietGuidelines?: string | null
   onSuccess?: () => void
 }
 
-export default function DailyLogForm({ userId, existingLog, dietGuidelines: initialGuidelines, onSuccess }: Props) {
-  const today = getTodayDate()
+export default function DailyLogForm({ userId, today: todayProp, existingLog, dietGuidelines: initialGuidelines, onSuccess }: Props) {
+  const today = todayProp ?? getTodayDate()
   const draftKey = `75hard-draft-${userId}-${today}`
 
   function loadDraft() {

@@ -54,8 +54,8 @@ export default function MemberCard({ member, rank, recentLogs }: Props) {
   const yesterdayLog = member.yesterday_log
   const totalCompleted = streak?.total_days_completed ?? 0
   const currentStreak = streak?.current_streak ?? 0
-  const todayComplete = isLogComplete(todayLog)
   const metricsToday = countMetrics(todayLog)
+  const todayComplete = metricsToday === 5
   const progressPct = Math.round((totalCompleted / 75) * 100)
 
   return (
@@ -101,13 +101,13 @@ export default function MemberCard({ member, rank, recentLogs }: Props) {
             </div>
           </div>
 
-          <div className="flex flex-col items-center gap-0.5 shrink-0">
+          <div className="flex flex-col items-center gap-0.5 shrink-0" title="Yesterday's log">
             <div className={`w-5 h-5 rounded text-xs flex items-center justify-center ${
-              isLogComplete(yesterdayLog) ? 'bg-teal-500 text-white' : 'bg-gray-100 text-gray-300'
+              countMetrics(yesterdayLog) === 5 ? 'bg-teal-500 text-white' : 'bg-gray-100 text-gray-300'
             }`}>
-              {isLogComplete(yesterdayLog) ? '✓' : '—'}
+              {countMetrics(yesterdayLog) === 5 ? '✓' : '—'}
             </div>
-            <span className="text-xs text-gray-400">yday</span>
+            <span className="text-xs text-gray-400">prev</span>
           </div>
         </div>
 

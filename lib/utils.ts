@@ -4,11 +4,11 @@ export const CHALLENGE_START = '2026-05-16'
 export const CHALLENGE_END = '2026-07-29'
 export const TOTAL_DAYS = 75
 
-export function getTodayDate(timezone = 'UTC'): string {
+export function getTodayDate(timezone = 'America/Denver'): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: timezone })
 }
 
-export function getYesterdayDate(timezone = 'UTC'): string {
+export function getYesterdayDate(timezone = 'America/Denver'): string {
   const d = new Date()
   d.setDate(d.getDate() - 1)
   return d.toLocaleDateString('en-CA', { timeZone: timezone })
