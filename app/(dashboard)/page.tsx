@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 import { getMembersWithStats, getChallengeSettings, getUserLogs, getProfile } from '@/lib/db'
@@ -18,10 +18,12 @@ export default function DashboardPage() {
   const [memberLogsMap, setMemberLogsMap] = useState<Map<string, DailyLog[]>>(new Map())
   const [myLogs, setMyLogs] = useState<DailyLog[]>([])
   const [loading, setLoading] = useState(true)
+  const channelRef = useRef<ReturnType<ReturnType<typeof createClient>['channel']> | null>(null)
 
   useEffect(() => {
+    const supabase = createClient()
+
     async function load() {
-      const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { window.location.href = '/login'; return }
 
@@ -58,8 +60,35 @@ export default function DashboardPage() {
       setMemberLogsMap(new Map(logsEntries))
       setMyLogs(myLogsData)
       setLoading(false)
+
+      // Subscribe to live updates for today's logs
+      channelRef.current = supabase
+        .channel('today-logs-live')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'daily_logs', filter: `log_date=eq.${todayStr}` },
+          (payload) => {
+            const updated = payload.new as DailyLog
+            setMembers(prev => prev.map(m =>
+              m.id === updated.user_id ? { ...m, today_log: updated } : m
+            ))
+            if (updated.user_id === user.id) {
+              setMyLogs(prev => {
+                const idx = prev.findIndex(l => l.log_date === updated.log_date)
+                if (idx >= 0) return prev.map(l => l.log_date === updated.log_date ? updated : l)
+                return [updated, ...prev]
+              })
+            }
+          }
+        )
+        .subscribe()
     }
+
     load()
+
+    return () => {
+      if (channelRef.current) supabase.removeChannel(channelRef.current)
+    }
   }, [])
 
   if (loading || !profile || !settings) {
@@ -155,7 +184,13 @@ export default function DashboardPage() {
 
         {/* Member cards */}
         <div>
-          <h2 className="text-lg font-bold text-gray-900 mb-3">Members</h2>
+          <div className="flex items-center gap-2 mb-3">
+            <h2 className="text-lg font-bold text-gray-900">Members</h2>
+            <span className="flex items-center gap-1 text-xs text-teal-600 font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse inline-block" />
+              Live
+            </span>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {sortedMembers.map((member, i) => (
               <MemberCard
