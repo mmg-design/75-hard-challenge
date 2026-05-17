@@ -1,5 +1,5 @@
 import type { Profile, Streak, DailyLog } from '@/types'
-import { isLogComplete } from '@/lib/utils'
+import { countMetrics } from '@/lib/utils'
 
 interface Props {
   profile: Profile
@@ -8,7 +8,7 @@ interface Props {
 }
 
 export default function ProfileStats({ profile, streak, logs }: Props) {
-  const completedDays = logs.filter(isLogComplete).length
+  const completedDays = logs.filter(l => countMetrics(l) === 5).length
   const totalLoggedDays = logs.length
   const avgCompletionRate = totalLoggedDays > 0
     ? Math.round((completedDays / totalLoggedDays) * 100)

@@ -115,6 +115,17 @@ export default function MemberCard({ member, rank, recentLogs }: Props) {
         </div>
       </div>
 
+      {/* ── View Progress CTA ── */}
+      <div className="px-4 pb-2">
+        <Link
+          href={`/profile/${member.id}`}
+          className="flex items-center justify-between w-full text-xs font-semibold text-teal-600 hover:text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg px-3 py-2 transition-colors"
+        >
+          <span>View Progress</span>
+          <span>→</span>
+        </Link>
+      </div>
+
       {/* ── TODAY metrics row (always visible) ── */}
       <div className="px-4 pb-3">
         <div className="flex items-center justify-between mb-1.5">

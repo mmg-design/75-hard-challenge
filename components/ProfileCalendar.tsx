@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import type { DailyLog } from '@/types'
-import { isLogComplete, countMetrics, formatDate } from '@/lib/utils'
+import { countMetrics, formatDate } from '@/lib/utils'
 
 interface Props {
   logs: DailyLog[]
@@ -108,8 +108,8 @@ export default function ProfileCalendar({ logs, startDate }: Props) {
             const isFuture = dateStr > todayStr
             const isBeforeStart = dateStr < startDate
             const isSelected = selected === dateStr
-            const complete = isLogComplete(log)
             const n = countMetrics(log)
+            const complete = n === 5
 
             let bg = 'bg-gray-50'
             let text = 'text-gray-300'
@@ -135,13 +135,15 @@ export default function ProfileCalendar({ logs, startDate }: Props) {
 
             const clickable = !!log
 
+            const photo = log?.progress_picture_url ?? null
+
             return (
               <button
                 key={dateStr}
                 onClick={() => handleDayClick(dateStr)}
                 disabled={!clickable}
                 className={`
-                  relative aspect-square rounded-xl flex flex-col items-center justify-center
+                  relative aspect-square rounded-xl flex flex-col items-center justify-center overflow-hidden
                   ${bg} ${text} text-xs font-semibold
                   ${isToday ? 'ring-2 ring-teal-500 ring-offset-1' : ''}
                   ${isSelected ? 'ring-2 ring-offset-1 ring-teal-700' : ''}
@@ -149,9 +151,17 @@ export default function ProfileCalendar({ logs, startDate }: Props) {
                   transition-all
                 `}
               >
-                <span className="leading-none">{date.getDate()}</span>
+                {photo && (
+                  <img
+                    src={photo}
+                    alt=""
+                    className="absolute inset-0 w-full h-full object-cover opacity-30"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative leading-none">{date.getDate()}</span>
                 {log && (
-                  <span className="text-[8px] leading-none mt-0.5 opacity-70">
+                  <span className="relative text-[8px] leading-none mt-0.5 opacity-70">
                     {complete ? '✓' : `${n}/5`}
                   </span>
                 )}
