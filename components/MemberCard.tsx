@@ -101,14 +101,6 @@ export default function MemberCard({ member, rank, recentLogs }: Props) {
             </div>
           </div>
 
-          <div className="flex flex-col items-center gap-0.5 shrink-0" title="Yesterday's log">
-            <div className={`w-5 h-5 rounded text-xs flex items-center justify-center ${
-              countMetrics(yesterdayLog) === 5 ? 'bg-teal-500 text-white' : 'bg-gray-100 text-gray-300'
-            }`}>
-              {countMetrics(yesterdayLog) === 5 ? '✓' : '—'}
-            </div>
-            <span className="text-xs text-gray-400">prev</span>
-          </div>
         </div>
 
         {/* Overall progress bar */}
@@ -194,7 +186,7 @@ export default function MemberCard({ member, rank, recentLogs }: Props) {
                 <div className="flex gap-2 pb-1 min-w-max">
                   {challengeLogs.map(log => {
                     const n = countMetrics(log)
-                    const complete = isLogComplete(log)
+                    const complete = n === 5
                     const [month, day] = formatDate(log.log_date).split(' ')
                     return (
                       <div key={log.log_date} className="flex flex-col items-center gap-1 w-10">
