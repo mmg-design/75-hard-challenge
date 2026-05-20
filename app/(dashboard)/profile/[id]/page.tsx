@@ -56,7 +56,7 @@ export default function MemberProfilePage() {
       if (!mp) { setNotFound(true); setLoading(false); return }
 
       const settings = settingsRows?.[0] as ChallengeSettings | undefined
-      const start = settings?.start_date ?? '2026-05-19'
+      const start = settings?.start_date ?? '2026-05-16'
 
       const { data: logsData } = await supabase
         .from('daily_logs').select('*').eq('user_id', id).gte('log_date', start)
