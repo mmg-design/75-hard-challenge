@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
-import { getDayNumber } from '@/lib/utils'
+import { getDayNumber, isLogComplete, hasLoggedActivity, hasReadingLesson } from '@/lib/utils'
 import type { DailyLog, Profile, Streak } from '@/types'
 
 const RECAP_TIMEZONE = 'America/Denver'
@@ -11,19 +11,9 @@ const METRIC_LABELS = [
   'Indoor workout',
   'Water (64 oz)',
   'Reading (10 pg)',
+  'Reading lesson',
   'Progress photo',
 ]
-
-function isDayComplete(log: DailyLog): boolean {
-  return (
-    log.diet_complete &&
-    log.outdoor_workout_complete &&
-    log.indoor_workout_complete &&
-    log.water_oz >= 64 &&
-    log.pages_read >= 10 &&
-    !!log.progress_picture_url?.trim()
-  )
-}
 
 function countMetrics(log: DailyLog): number {
   let n = 0
@@ -32,12 +22,9 @@ function countMetrics(log: DailyLog): number {
   if (log.indoor_workout_complete) n++
   if (log.water_oz >= 64) n++
   if (log.pages_read >= 10) n++
+  if (hasReadingLesson(log)) n++
   if (log.progress_picture_url?.trim()) n++
   return n
-}
-
-function hasAnyActivity(log: DailyLog): boolean {
-  return countMetrics(log) > 0
 }
 
 function authorizeCron(request: Request): { ok: true } | { ok: false; response: NextResponse } {
@@ -128,11 +115,11 @@ export async function GET(request: Request) {
     const log = logMap.get(p.id)
     const currentStreak = streakMap.get(p.id)?.current_streak ?? 0
 
-    if (!log || !hasAnyActivity(log)) {
+    if (!log || !hasLoggedActivity(log)) {
       return `❌ *${p.first_name} ${p.last_name}* — Not logged yet`
     }
 
-    if (isDayComplete(log)) {
+    if (isLogComplete(log)) {
       return `✅ *${p.first_name} ${p.last_name}* — All requirements complete  🔥 ${currentStreak}-day streak`
     }
 
@@ -142,10 +129,11 @@ export async function GET(request: Request) {
     if (!log.indoor_workout_complete) missed.push(METRIC_LABELS[2])
     if (log.water_oz < 64) missed.push(METRIC_LABELS[3])
     if (log.pages_read < 10) missed.push(METRIC_LABELS[4])
-    if (!log.progress_picture_url?.trim()) missed.push(METRIC_LABELS[5])
+    if (!hasReadingLesson(log)) missed.push(METRIC_LABELS[5])
+    if (!log.progress_picture_url?.trim()) missed.push(METRIC_LABELS[6])
 
     const n = countMetrics(log)
-    return `⚠️ *${p.first_name} ${p.last_name}* — ${n}/6  _(missed: ${missed.join(', ')})_`
+    return `⚠️ *${p.first_name} ${p.last_name}* — ${n}/7  _(missed: ${missed.join(', ')})_`
   })
 
   const allComplete = memberLines.every(l => l.startsWith('✅'))

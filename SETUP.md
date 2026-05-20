@@ -84,11 +84,19 @@ Or send a test ping to Slack only:
 curl "https://YOUR-APP.vercel.app/api/daily-recap?msg=75+Hard+test+from+Cursor"
 ```
 
-## 9. Fix streak math (one-time, if the app was already live)
+## 9. Reading lessons + live milestone alerts (one-time)
+
+Run `public/migrations/20260521_reading_lesson_and_milestones.sql` in the Supabase SQL Editor.
+
+Then re-run the streak fix block from `public/migrations/20260520_fix_streak_water_goal.sql` (or the updated `recalculate_streak` in `public/schema.sql`) so “complete day” includes a saved reading lesson when pages ≥ 10.
+
+Requires Vercel env vars: `SLACK_WEBHOOK_URL`, `SUPABASE_SERVICE_ROLE_KEY` (same as daily recap).
+
+## 10. Fix streak math (one-time, if the app was already live)
 
 If streaks look wrong (water goal mismatch), run `public/migrations/20260520_fix_streak_water_goal.sql` in the Supabase SQL Editor. It aligns “complete day” with the app (64 oz water + progress photo) and recalculates everyone.
 
-## 10. Supabase Realtime (recommended)
+## 11. Supabase Realtime (recommended)
 
 In Supabase → **Database → Publications**, ensure `supabase_realtime` includes `daily_logs` and `streaks`. The dashboard also polls every 30 seconds as a fallback.
 

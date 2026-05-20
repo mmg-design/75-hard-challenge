@@ -108,6 +108,7 @@ export default function AdminPage() {
       indoor_workout_complete: manualIndoor,
       water_oz: manualWater,
       pages_read: manualPages,
+      reading_lesson: null,
       progress_picture_url: null,
     })
     if (!error) {

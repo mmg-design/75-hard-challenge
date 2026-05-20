@@ -34,6 +34,7 @@ create table if not exists public.daily_logs (
   indoor_workout_complete boolean not null default false,
   water_oz integer not null default 0 check (water_oz >= 0 and water_oz <= 128),
   pages_read integer not null default 0 check (pages_read >= 0),
+  reading_lesson text,
   progress_picture_url text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -263,6 +264,7 @@ begin
     count(*) filter (where
       diet_complete and outdoor_workout_complete and indoor_workout_complete
       and water_oz >= 64 and pages_read >= 10
+      and reading_lesson is not null and trim(reading_lesson) <> '' and char_length(trim(reading_lesson)) >= 20
       and progress_picture_url is not null and trim(progress_picture_url) <> ''
     ),
     max(log_date) filter (where
@@ -281,6 +283,7 @@ begin
     select
       diet_complete and outdoor_workout_complete and indoor_workout_complete
       and water_oz >= 64 and pages_read >= 10
+      and reading_lesson is not null and trim(reading_lesson) <> '' and char_length(trim(reading_lesson)) >= 20
       and progress_picture_url is not null and trim(progress_picture_url) <> ''
     into v_log_complete
     from public.daily_logs
@@ -307,6 +310,7 @@ begin
       select log_date,
         diet_complete and outdoor_workout_complete and indoor_workout_complete
         and water_oz >= 64 and pages_read >= 10
+        and reading_lesson is not null and trim(reading_lesson) <> '' and char_length(trim(reading_lesson)) >= 20
         and progress_picture_url is not null and trim(progress_picture_url) <> '' as complete
       from public.daily_logs
       where user_id = p_user_id and log_date >= v_start_date

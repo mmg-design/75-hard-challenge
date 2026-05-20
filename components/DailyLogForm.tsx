@@ -1,8 +1,19 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { upsertDailyLog, uploadProgressPicture, updateProfile } from '@/lib/db'
-import { getTodayDate, hasLoggedActivity, isLogComplete } from '@/lib/utils'
+import {
+  getTodayDate,
+  hasLoggedActivity,
+  isLogComplete,
+  WATER_GOAL_OZ,
+  WATER_MAX_OZ,
+  READING_GOAL_PAGES,
+  READING_LESSON_MIN_CHARS,
+  READING_LESSON_MAX_CHARS,
+  hasReadingLesson,
+} from '@/lib/utils'
+import { detectNewMilestones, notifyMilestones } from '@/lib/milestones'
 import type { DailyLog } from '@/types'
 
 interface Props {
@@ -13,6 +24,12 @@ interface Props {
   onSuccess?: () => void
 }
 
+function parsePagesInput(raw: string): number {
+  if (raw.trim() === '') return 0
+  const n = parseInt(raw, 10)
+  return Number.isFinite(n) ? Math.max(0, n) : 0
+}
+
 export default function DailyLogForm({ userId, today: todayProp, existingLog, dietGuidelines: initialGuidelines, onSuccess }: Props) {
   const today = todayProp ?? getTodayDate()
   const draftKey = `75hard-draft-${userId}-${today}`
@@ -21,18 +38,34 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     try {
       const raw = localStorage.getItem(draftKey)
       if (!raw) return null
-      return JSON.parse(raw) as { diet: boolean; outdoor: boolean; indoor: boolean; water: number; pages: number; picUrl: string | null }
+      return JSON.parse(raw) as {
+        diet: boolean
+        outdoor: boolean
+        indoor: boolean
+        water: number
+        pages: string
+        lesson: string
+        picUrl: string | null
+      }
     } catch { return null }
   }
 
   const draft = existingLog ? null : loadDraft()
+  const prevLogRef = useRef<DailyLog | null>(existingLog)
 
   const [diet, setDiet] = useState(existingLog?.diet_complete ?? draft?.diet ?? false)
   const [outdoor, setOutdoor] = useState(existingLog?.outdoor_workout_complete ?? draft?.outdoor ?? false)
   const [indoor, setIndoor] = useState(existingLog?.indoor_workout_complete ?? draft?.indoor ?? false)
   const [water, setWater] = useState(existingLog?.water_oz ?? draft?.water ?? 0)
-  const [pages, setPages] = useState(existingLog?.pages_read ?? draft?.pages ?? 0)
-  const [picFile, setPicFile] = useState<File | null>(null)
+  const [pagesInput, setPagesInput] = useState(
+    existingLog?.pages_read
+      ? String(existingLog.pages_read)
+      : draft?.pages ?? ''
+  )
+  const pages = parsePagesInput(pagesInput)
+  const [lessonDraft, setLessonDraft] = useState(existingLog?.reading_lesson ?? draft?.lesson ?? '')
+  const [lessonSaved, setLessonSaved] = useState(hasReadingLesson(existingLog))
+  const [savingLesson, setSavingLesson] = useState(false)
   const [picPreview, setPicPreview] = useState<string | null>(existingLog?.progress_picture_url ?? draft?.picUrl ?? null)
   const [picUrl, setPicUrl] = useState<string | null>(existingLog?.progress_picture_url ?? draft?.picUrl ?? null)
   const [uploading, setUploading] = useState(false)
@@ -41,39 +74,55 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
   const [error, setError] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
 
-  // Persist draft to localStorage on every change
+  const buildPayload = useCallback((): Omit<DailyLog, 'id' | 'created_at' | 'updated_at'> => ({
+    user_id: userId,
+    log_date: today,
+    diet_complete: diet,
+    outdoor_workout_complete: outdoor,
+    indoor_workout_complete: indoor,
+    water_oz: water,
+    pages_read: pages,
+    reading_lesson: lessonSaved ? lessonDraft.trim() || null : null,
+    progress_picture_url: picUrl,
+  }), [userId, today, diet, outdoor, indoor, water, pages, lessonSaved, lessonDraft, picUrl])
+
+  const persistLog = useCallback(async (notify = true) => {
+    const payload = buildPayload()
+    if (!hasLoggedActivity(payload as DailyLog)) return { error: null }
+
+    const prev = prevLogRef.current
+    const { data, error: saveError } = await upsertDailyLog(payload)
+    if (saveError) return { error: saveError }
+
+    if (data) {
+      const newMilestones = detectNewMilestones(prev, data)
+      prevLogRef.current = data
+      if (notify && newMilestones.length > 0) {
+        await notifyMilestones(today, newMilestones)
+      }
+    }
+    return { error: null }
+  }, [buildPayload, today])
+
   useEffect(() => {
     if (existingLog) return
     try {
-      localStorage.setItem(draftKey, JSON.stringify({ diet, outdoor, indoor, water, pages, picUrl }))
+      localStorage.setItem(draftKey, JSON.stringify({
+        diet, outdoor, indoor, water, pages: pagesInput, lesson: lessonDraft, picUrl,
+      }))
     } catch {}
-  }, [diet, outdoor, indoor, water, pages, picUrl])
+  }, [diet, outdoor, indoor, water, pagesInput, lessonDraft, picUrl, existingLog, draftKey])
 
-  // Auto-save only after the user has entered real progress (avoids empty rows for every visitor)
   useEffect(() => {
     if (submitting || success) return
-    const draft = {
-      user_id: userId,
-      log_date: today,
-      diet_complete: diet,
-      outdoor_workout_complete: outdoor,
-      indoor_workout_complete: indoor,
-      water_oz: water,
-      pages_read: pages,
-      progress_picture_url: picUrl,
-    }
-    if (!hasLoggedActivity(draft as DailyLog)) return
-
-    const timer = setTimeout(async () => {
-      const { error: saveError } = await upsertDailyLog(draft)
-      if (saveError) {
-        setError('Could not sync progress. Check your connection and try again.')
-      }
+    const timer = setTimeout(() => {
+      void persistLog(true).then(({ error: saveError }) => {
+        if (saveError) setError('Could not sync progress. Check your connection and try again.')
+      })
     }, 800)
     return () => clearTimeout(timer)
-  }, [diet, outdoor, indoor, water, pages, picUrl, submitting, success, today, userId])
+  }, [diet, outdoor, indoor, water, pages, lessonSaved, picUrl, submitting, success, persistLog])
 
-  // Dietary guidelines inline edit
   const [guidelines, setGuidelines] = useState(initialGuidelines ?? '')
   const [editingDiet, setEditingDiet] = useState(!initialGuidelines)
   const [dietDraft, setDietDraft] = useState(initialGuidelines ?? '')
@@ -87,10 +136,46 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     setSavingDiet(false)
   }
 
-  const isComplete =
-    diet && outdoor && indoor && water >= 64 && pages >= 10 && (picUrl !== null || picFile !== null)
+  async function saveLesson() {
+    const trimmed = lessonDraft.trim()
+    if (pages < READING_GOAL_PAGES) {
+      setError(`Enter at least ${READING_GOAL_PAGES} pages before saving a lesson.`)
+      return
+    }
+    if (trimmed.length < READING_LESSON_MIN_CHARS) {
+      setError(`Lesson must be at least ${READING_LESSON_MIN_CHARS} characters.`)
+      return
+    }
+    setSavingLesson(true)
+    setError('')
+    setLessonSaved(true)
+    const { error: saveError } = await persistLog(true)
+    setSavingLesson(false)
+    if (saveError) {
+      setLessonSaved(false)
+      setError('Failed to save lesson. Please try again.')
+    }
+  }
 
+  const logSnapshot: DailyLog = {
+    id: existingLog?.id ?? '',
+    user_id: userId,
+    log_date: today,
+    created_at: '',
+    updated_at: '',
+    diet_complete: diet,
+    outdoor_workout_complete: outdoor,
+    indoor_workout_complete: indoor,
+    water_oz: water,
+    pages_read: pages,
+    reading_lesson: lessonSaved ? lessonDraft.trim() : null,
+    progress_picture_url: picUrl,
+  }
+
+  const isComplete = isLogComplete(logSnapshot)
   const canSubmit = !uploading && !submitting
+  const showLesson = pages >= READING_GOAL_PAGES
+  const lessonValid = lessonDraft.trim().length >= READING_LESSON_MIN_CHARS
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -99,23 +184,19 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
       setError('Photo must be under 5MB')
       return
     }
-    const validTypes = ['image/jpeg', 'image/png']
-    if (!validTypes.includes(file.type)) {
+    if (!['image/jpeg', 'image/png'].includes(file.type)) {
       setError('Only JPG and PNG files are allowed')
       return
     }
     setError('')
-    setPicFile(file)
     setPicPreview(URL.createObjectURL(file))
-
-    // Upload immediately for a better UX
     setUploading(true)
     try {
       const url = await uploadProgressPicture(userId, today, file)
       setPicUrl(url)
-    } catch (err) {
+      await persistLog(true)
+    } catch {
       setError('Failed to upload photo. Please try again.')
-      setPicFile(null)
       setPicPreview(existingLog?.progress_picture_url ?? null)
     } finally {
       setUploading(false)
@@ -125,22 +206,15 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!canSubmit) return
+    if (pages >= READING_GOAL_PAGES && !lessonSaved) {
+      setError('Save your reading lesson before submitting.')
+      return
+    }
     setSubmitting(true)
     setError('')
 
-    const { error: submitError } = await upsertDailyLog({
-      user_id: userId,
-      log_date: today,
-      diet_complete: diet,
-      outdoor_workout_complete: outdoor,
-      indoor_workout_complete: indoor,
-      water_oz: water,
-      pages_read: pages,
-      progress_picture_url: picUrl,
-    })
-
+    const { error: submitError } = await persistLog(true)
     if (submitError) {
-      console.error('upsertDailyLog failed', submitError)
       setError('Failed to save your log. Please try again.')
       setSubmitting(false)
       return
@@ -160,13 +234,9 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
         <p className="text-gray-500 text-sm max-w-xs">
           Great work! Check the dashboard to see how the group is doing.
         </p>
-        {isLogComplete({
-          id: '', user_id: userId, log_date: today, created_at: '', updated_at: '',
-          diet_complete: diet, outdoor_workout_complete: outdoor, indoor_workout_complete: indoor,
-          water_oz: water, pages_read: pages, progress_picture_url: picUrl,
-        }) && (
+        {isLogComplete(logSnapshot) && (
           <div className="mt-4 inline-flex items-center gap-2 bg-teal-50 text-teal-700 rounded-full px-4 py-2 text-sm font-semibold">
-            <span>✅</span> All 5 metrics complete!
+            <span>✅</span> All requirements complete!
           </div>
         )}
       </div>
@@ -181,7 +251,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
         </div>
       )}
 
-      {/* Diet */}
+      {/* Diet — unchanged structure */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         {editingDiet ? (
           <div className="px-4 pt-3 pb-3 bg-teal-50 border-b border-teal-100 space-y-2">
@@ -195,20 +265,11 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
               className="w-full border border-teal-200 rounded-lg px-3 py-2 text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white resize-none"
             />
             <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={saveDietGuidelines}
-                disabled={savingDiet}
-                className="text-xs bg-teal-600 text-white rounded-lg px-3 py-1.5 font-semibold hover:bg-teal-700 disabled:opacity-50"
-              >
+              <button type="button" onClick={saveDietGuidelines} disabled={savingDiet} className="text-xs bg-teal-600 text-white rounded-lg px-3 py-1.5 font-semibold hover:bg-teal-700 disabled:opacity-50">
                 {savingDiet ? 'Saving…' : 'Save'}
               </button>
               {guidelines && (
-                <button
-                  type="button"
-                  onClick={() => { setDietDraft(guidelines); setEditingDiet(false) }}
-                  className="text-xs text-teal-600 hover:underline px-2 py-1.5"
-                >
+                <button type="button" onClick={() => { setDietDraft(guidelines); setEditingDiet(false) }} className="text-xs text-teal-600 hover:underline px-2 py-1.5">
                   Cancel
                 </button>
               )}
@@ -221,33 +282,16 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
                 <p className="text-xs font-semibold text-teal-700 mb-0.5">Your Diet</p>
                 <p className="text-xs text-teal-800 leading-relaxed">{guidelines}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => { setDietDraft(guidelines); setEditingDiet(true) }}
-                className="shrink-0 text-teal-400 hover:text-teal-600 text-sm mt-0.5"
-                title="Edit guidelines"
-              >
-                ✏️
-              </button>
+              <button type="button" onClick={() => { setDietDraft(guidelines); setEditingDiet(true) }} className="shrink-0 text-teal-400 hover:text-teal-600 text-sm mt-0.5" title="Edit guidelines">✏️</button>
             </div>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => setEditingDiet(true)}
-            className="w-full px-4 pt-3 pb-2 bg-teal-50 border-b border-teal-100 text-left"
-          >
+          <button type="button" onClick={() => setEditingDiet(true)} className="w-full px-4 pt-3 pb-2 bg-teal-50 border-b border-teal-100 text-left">
             <p className="text-xs text-teal-600 font-medium">+ Add your dietary guidelines</p>
-            <p className="text-xs text-teal-400">Describe what you're eating on this challenge</p>
           </button>
         )}
-        <label className="flex items-center gap-3 p-4 cursor-pointer hover:border-teal-400 transition-colors">
-          <input
-            type="checkbox"
-            checked={diet}
-            onChange={e => setDiet(e.target.checked)}
-            className="w-5 h-5 rounded accent-teal-600 cursor-pointer"
-          />
+        <label className="flex items-center gap-3 p-4 cursor-pointer">
+          <input type="checkbox" checked={diet} onChange={e => setDiet(e.target.checked)} className="w-5 h-5 rounded accent-teal-600 cursor-pointer" />
           <div>
             <p className="font-medium text-gray-900 text-sm">Dietary Compliance</p>
             <p className="text-xs text-gray-400">I followed my diet today (no cheats, no alcohol)</p>
@@ -256,169 +300,138 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
         </label>
       </div>
 
-      {/* Workouts */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         <div className="px-4 py-3 border-b border-gray-100">
           <p className="font-medium text-gray-900 text-sm">Workouts</p>
           <p className="text-xs text-gray-400">Both are required</p>
         </div>
-        <label className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-gray-50 border-b border-gray-100">
-          <input
-            type="checkbox"
-            checked={outdoor}
-            onChange={e => setOutdoor(e.target.checked)}
-            className="w-5 h-5 rounded accent-teal-600 cursor-pointer"
-          />
-          <div>
-            <p className="font-medium text-gray-800 text-sm">Outdoor 45-minute workout</p>
-          </div>
+        <label className="flex items-center gap-3 px-4 py-3 cursor-pointer border-b border-gray-100">
+          <input type="checkbox" checked={outdoor} onChange={e => setOutdoor(e.target.checked)} className="w-5 h-5 rounded accent-teal-600" />
+          <p className="font-medium text-gray-800 text-sm">Outdoor 45-minute workout</p>
           {outdoor && <span className="ml-auto text-teal-600">✓</span>}
         </label>
-        <label className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-gray-50">
-          <input
-            type="checkbox"
-            checked={indoor}
-            onChange={e => setIndoor(e.target.checked)}
-            className="w-5 h-5 rounded accent-teal-600 cursor-pointer"
-          />
-          <div>
-            <p className="font-medium text-gray-800 text-sm">Indoor 45-minute workout</p>
-          </div>
+        <label className="flex items-center gap-3 px-4 py-3 cursor-pointer">
+          <input type="checkbox" checked={indoor} onChange={e => setIndoor(e.target.checked)} className="w-5 h-5 rounded accent-teal-600" />
+          <p className="font-medium text-gray-800 text-sm">Indoor 45-minute workout</p>
           {indoor && <span className="ml-auto text-teal-600">✓</span>}
         </label>
       </div>
 
-      {/* Water */}
       <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
         <div className="flex justify-between items-baseline">
           <p className="font-medium text-gray-900 text-sm">Water Intake</p>
-          <p className={`text-sm font-semibold ${water >= 64 ? 'text-teal-600' : 'text-gray-500'}`}>
-            {water}/64 oz ({Math.round((water / 64) * 100)}%)
+          <p className={`text-sm font-semibold ${water >= WATER_GOAL_OZ ? 'text-teal-600' : 'text-gray-500'}`}>
+            {water} oz
+            {water >= WATER_GOAL_OZ ? (
+              <span className="text-teal-600"> · goal met ✓</span>
+            ) : (
+              <span> / {WATER_GOAL_OZ} oz goal</span>
+            )}
           </p>
         </div>
         <input
           type="range"
           min={0}
-          max={64}
+          max={WATER_MAX_OZ}
           step={4}
-          value={water}
+          value={Math.min(water, WATER_MAX_OZ)}
           onChange={e => setWater(Number(e.target.value))}
           className="w-full h-2 rounded-full appearance-none cursor-pointer accent-teal-600 bg-gray-200"
         />
         <div className="flex justify-between text-xs text-gray-400">
-          <span>0 oz</span>
-          <span>32 oz</span>
-          <span>64 oz</span>
+          <span>0</span>
+          <span className={water >= WATER_GOAL_OZ ? 'text-teal-600 font-semibold' : ''}>{WATER_GOAL_OZ} goal</span>
+          <span>{WATER_MAX_OZ} max</span>
         </div>
       </div>
 
-      {/* Reading */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-2">
+      <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
         <div className="flex justify-between items-baseline">
           <p className="font-medium text-gray-900 text-sm">Pages Read</p>
-          <p className={`text-sm font-semibold ${pages >= 10 ? 'text-teal-600' : 'text-gray-500'}`}>
-            {pages}/10 pages
+          <p className={`text-sm font-semibold ${pages >= READING_GOAL_PAGES ? 'text-teal-600' : 'text-gray-500'}`}>
+            {pages > 0 ? `${pages}` : '—'}/{READING_GOAL_PAGES} pages
           </p>
         </div>
         <input
           type="number"
           min={0}
-          value={pages}
-          onChange={e => setPages(Math.max(0, Number(e.target.value)))}
+          inputMode="numeric"
+          value={pagesInput}
+          onChange={e => {
+            setPagesInput(e.target.value)
+            if (parsePagesInput(e.target.value) < READING_GOAL_PAGES) {
+              setLessonSaved(false)
+            }
+          }}
           className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-          placeholder="Pages read today"
+          placeholder="How many pages did you read?"
         />
-        <p className="text-xs text-gray-400">Goal is 10 pages minimum</p>
+        <p className="text-xs text-gray-400">Minimum {READING_GOAL_PAGES} pages to complete reading</p>
+
+        {showLesson && (
+          <div className="pt-2 border-t border-gray-100 space-y-2">
+            <p className="text-sm font-medium text-gray-900">One lesson from today&apos;s reading</p>
+            <p className="text-xs text-gray-400">Required at {READING_GOAL_PAGES}+ pages · {READING_LESSON_MIN_CHARS}–{READING_LESSON_MAX_CHARS} characters</p>
+            <textarea
+              value={lessonDraft}
+              onChange={e => { setLessonDraft(e.target.value); setLessonSaved(false) }}
+              maxLength={READING_LESSON_MAX_CHARS}
+              rows={4}
+              placeholder="What did you learn or take away from today's reading?"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 resize-none"
+            />
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-gray-400">{lessonDraft.trim().length}/{READING_LESSON_MAX_CHARS}</span>
+              <button
+                type="button"
+                onClick={saveLesson}
+                disabled={savingLesson || !lessonValid}
+                className="text-sm bg-teal-600 text-white font-semibold rounded-lg px-4 py-2 hover:bg-teal-700 disabled:opacity-40"
+              >
+                {savingLesson ? 'Saving…' : lessonSaved ? '✓ Lesson saved' : 'Save lesson'}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Progress Picture */}
       <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
         <div>
           <p className="font-medium text-gray-900 text-sm">Progress Picture</p>
           <p className="text-xs text-gray-400">Required to complete your daily log</p>
         </div>
-
         {picPreview ? (
           <div className="relative">
-            <img
-              src={picPreview}
-              alt="Progress"
-              className="w-full h-48 object-cover rounded-lg"
-            />
+            <img src={picPreview} alt="Progress" className="w-full h-48 object-cover rounded-lg" />
             {uploading && (
               <div className="absolute inset-0 bg-white/70 rounded-lg flex items-center justify-center">
                 <div className="text-sm text-gray-600 font-medium">Uploading…</div>
               </div>
             )}
             {picUrl && !uploading && (
-              <div className="absolute top-2 right-2 bg-teal-600 text-white text-xs rounded-full px-2 py-0.5">
-                ✓ Uploaded
-              </div>
+              <div className="absolute top-2 right-2 bg-teal-600 text-white text-xs rounded-full px-2 py-0.5">✓ Uploaded</div>
             )}
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="mt-2 text-sm text-teal-600 hover:underline"
-            >
+            <button type="button" onClick={() => fileRef.current?.click()} className="mt-2 text-sm text-teal-600 hover:underline">
               Change photo
             </button>
           </div>
         ) : (
-          <div
-            onClick={() => fileRef.current?.click()}
-            className="border-2 border-dashed border-gray-300 rounded-lg h-36 flex flex-col items-center justify-center cursor-pointer hover:border-teal-400 transition-colors"
-          >
+          <div onClick={() => fileRef.current?.click()} className="border-2 border-dashed border-gray-300 rounded-lg h-36 flex flex-col items-center justify-center cursor-pointer hover:border-teal-400">
             <div className="text-3xl mb-1">📸</div>
             <p className="text-sm text-gray-500">Tap to upload photo</p>
-            <p className="text-xs text-gray-400">JPG or PNG, max 5MB</p>
           </div>
         )}
-
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/jpeg,image/png"
-          onChange={handleFileChange}
-          className="hidden"
-        />
+        <input ref={fileRef} type="file" accept="image/jpeg,image/png" onChange={handleFileChange} className="hidden" />
       </div>
-
-      {/* Metric summary */}
-      <div className="bg-gray-50 rounded-xl p-4">
-        <p className="text-xs font-medium text-gray-500 mb-2 uppercase tracking-wide">Today's Progress</p>
-        <div className="grid grid-cols-5 gap-2 text-center">
-          {[
-            { label: 'Diet', done: diet },
-            { label: 'Outdoor', done: outdoor },
-            { label: 'Indoor', done: indoor },
-            { label: 'Water', done: water >= 64 },
-            { label: 'Reading', done: pages >= 10 },
-          ].map(m => (
-            <div key={m.label}>
-              <div className={`text-lg ${m.done ? '' : 'opacity-30'}`}>{m.done ? '✅' : '⬜'}</div>
-              <div className="text-xs text-gray-500 mt-0.5">{m.label}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {!isComplete && !submitting && !uploading && (
-        <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700">
-          <p className="font-semibold mb-0.5">⚠️ You haven't completed all the goals today.</p>
-          <p className="text-xs text-red-500">Your partial progress will be logged for group accountability.</p>
-        </div>
-      )}
 
       <button
         type="submit"
         disabled={!canSubmit}
-        className={`w-full font-semibold rounded-xl py-4 text-base transition-colors disabled:opacity-40 disabled:cursor-not-allowed text-white ${
-          isComplete
-            ? 'bg-teal-600 hover:bg-teal-700'
-            : 'bg-red-500 hover:bg-red-600'
+        className={`w-full font-semibold rounded-xl py-4 text-base text-white disabled:opacity-40 ${
+          isComplete ? 'bg-teal-600 hover:bg-teal-700' : 'bg-red-500 hover:bg-red-600'
         }`}
       >
-        {submitting ? 'Saving…' : uploading ? 'Uploading photo…' : isComplete ? 'Log Today\'s Progress' : 'Log Partial Progress'}
+        {submitting ? 'Saving…' : uploading ? 'Uploading photo…' : isComplete ? "Log Today's Progress" : 'Log Partial Progress'}
       </button>
     </form>
   )

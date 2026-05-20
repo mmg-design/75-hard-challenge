@@ -222,6 +222,13 @@ export default function ProfileCalendar({ logs, startDate }: Props) {
             })}
           </div>
 
+          {selectedLog.reading_lesson?.trim() && (
+            <div className="bg-teal-50 rounded-xl px-4 py-3 border border-teal-100">
+              <p className="text-xs font-semibold text-teal-700 mb-1">Reading lesson</p>
+              <p className="text-sm text-teal-900 leading-relaxed whitespace-pre-wrap">{selectedLog.reading_lesson}</p>
+            </div>
+          )}
+
           {selectedLog.progress_picture_url && (
             <a
               href={selectedLog.progress_picture_url}

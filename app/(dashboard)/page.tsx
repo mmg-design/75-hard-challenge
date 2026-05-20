@@ -18,11 +18,22 @@ import MemberCard from '@/components/MemberCard'
 import ContributionGarden from '@/components/ContributionGarden'
 import Leaderboard from '@/components/Leaderboard'
 import NavBar from '@/components/NavBar'
+import { ToastProvider, useToast } from '@/components/ToastProvider'
+import { detectNewMilestones, milestoneToastMessage } from '@/lib/milestones'
 import type { Profile, DailyLog, ChallengeSettings, MemberWithStats } from '@/types'
 
 const POLL_MS = 30_000
 
 export default function DashboardPage() {
+  return (
+    <ToastProvider>
+      <DashboardContent />
+    </ToastProvider>
+  )
+}
+
+function DashboardContent() {
+  const { push } = useToast()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [members, setMembers] = useState<MemberWithStats[]>([])
   const [settings, setSettings] = useState<ChallengeSettings | null>(null)
@@ -32,6 +43,7 @@ export default function DashboardPage() {
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null)
   const channelRef = useRef<ReturnType<ReturnType<typeof createClient>['channel']> | null>(null)
   const profileRef = useRef<Profile | null>(null)
+  const logSnapshotRef = useRef<Map<string, DailyLog | null>>(new Map())
 
   const refreshData = useCallback(async (silent = false) => {
     const p = profileRef.current
@@ -54,13 +66,30 @@ export default function DashboardPage() {
       getUserLogs(p.id, startDate),
     ])
 
+    if (silent) {
+      for (const m of membersData) {
+        const log = m.today_log
+        const prev = logSnapshotRef.current.get(m.id) ?? null
+        if (log) {
+          for (const id of detectNewMilestones(prev, log)) {
+            push(milestoneToastMessage(m.first_name, id, log))
+          }
+        }
+        logSnapshotRef.current.set(m.id, log ?? null)
+      }
+    } else {
+      for (const m of membersData) {
+        logSnapshotRef.current.set(m.id, m.today_log ?? null)
+      }
+    }
+
     setMembers(membersData)
     setSettings(settingsData)
     setMemberLogsMap(new Map(logsEntries))
     setMyLogs(myLogsData)
     setLastSyncedAt(new Date())
     if (!silent) setLoading(false)
-  }, [])
+  }, [push])
 
   useEffect(() => {
     const supabase = createClient()
@@ -245,7 +274,7 @@ export default function DashboardPage() {
 
       <Link
         href="/sign"
-        className="fixed bottom-5 left-5 z-50 flex items-center gap-3 bg-white border border-gray-200 shadow-lg rounded-2xl pl-3 pr-4 py-3 hover:shadow-xl hover:border-gray-300 transition-all"
+        className="fixed bottom-5 right-5 z-40 flex items-center gap-3 bg-white border border-gray-200 shadow-lg rounded-2xl pl-3 pr-4 py-3 hover:shadow-xl hover:border-gray-300 transition-all"
       >
         <span className="text-2xl leading-none">📄</span>
         <div>
