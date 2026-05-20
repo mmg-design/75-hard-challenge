@@ -262,9 +262,14 @@ begin
   select
     count(*) filter (where
       diet_complete and outdoor_workout_complete and indoor_workout_complete
-      and water_oz >= 128 and pages_read >= 10 and progress_picture_url is not null
+      and water_oz >= 64 and pages_read >= 10
+      and progress_picture_url is not null and trim(progress_picture_url) <> ''
     ),
-    max(log_date)
+    max(log_date) filter (where
+      diet_complete or outdoor_workout_complete or indoor_workout_complete
+      or water_oz > 0 or pages_read > 0
+      or (progress_picture_url is not null and trim(progress_picture_url) <> '')
+    )
   into v_total_completed, v_last_logged
   from public.daily_logs
   where user_id = p_user_id and log_date >= v_start_date;
@@ -275,7 +280,8 @@ begin
     exit when v_check_date < v_start_date;
     select
       diet_complete and outdoor_workout_complete and indoor_workout_complete
-      and water_oz >= 128 and pages_read >= 10 and progress_picture_url is not null
+      and water_oz >= 64 and pages_read >= 10
+      and progress_picture_url is not null and trim(progress_picture_url) <> ''
     into v_log_complete
     from public.daily_logs
     where user_id = p_user_id and log_date = v_check_date;
@@ -300,7 +306,8 @@ begin
     for r in
       select log_date,
         diet_complete and outdoor_workout_complete and indoor_workout_complete
-        and water_oz >= 128 and pages_read >= 10 and progress_picture_url is not null as complete
+        and water_oz >= 64 and pages_read >= 10
+        and progress_picture_url is not null and trim(progress_picture_url) <> '' as complete
       from public.daily_logs
       where user_id = p_user_id and log_date >= v_start_date
       order by log_date asc

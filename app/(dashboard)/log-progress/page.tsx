@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { getDailyLog, getProfile } from '@/lib/db'
-import { getTodayDate } from '@/lib/utils'
+import { getTodayDate, hasLoggedActivity } from '@/lib/utils'
 import DailyLogForm from '@/components/DailyLogForm'
 import NavBar from '@/components/NavBar'
 import type { Profile, DailyLog } from '@/types'
@@ -53,9 +53,9 @@ export default function LogProgressPage() {
           <p className="text-sm text-gray-500 mt-0.5">
             {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
           </p>
-          {existingLog && (
+          {existingLog && hasLoggedActivity(existingLog) && (
             <div className="mt-2 text-xs bg-amber-50 border border-amber-200 text-amber-700 rounded-lg px-3 py-1.5 inline-block">
-              You already logged today — updating your entry
+              You already have progress saved for today — updating your entry
             </div>
           )}
         </div>

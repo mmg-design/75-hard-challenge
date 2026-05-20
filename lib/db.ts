@@ -40,22 +40,29 @@ export async function getAllProfiles(): Promise<Profile[]> {
 
 export async function getDailyLog(userId: string, date: string): Promise<DailyLog | null> {
   const supabase = createClient()
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('daily_logs')
     .select('*')
     .eq('user_id', userId)
     .eq('log_date', date)
-    .single()
+    .maybeSingle()
+  if (error) return null
   return data
 }
 
 export async function upsertDailyLog(log: Omit<DailyLog, 'id' | 'created_at' | 'updated_at'>) {
   const supabase = createClient()
-  return supabase
+  const payload = {
+    ...log,
+    progress_picture_url: log.progress_picture_url?.trim() || null,
+    updated_at: new Date().toISOString(),
+  }
+  const { data, error } = await supabase
     .from('daily_logs')
-    .upsert({ ...log, updated_at: new Date().toISOString() }, { onConflict: 'user_id,log_date' })
+    .upsert(payload, { onConflict: 'user_id,log_date' })
     .select()
     .single()
+  return { data, error }
 }
 
 export async function getUserLogs(userId: string, startDate?: string): Promise<DailyLog[]> {

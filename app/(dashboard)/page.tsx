@@ -1,15 +1,26 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 import { getMembersWithStats, getChallengeSettings, getUserLogs, getProfile } from '@/lib/db'
-import { getTodayDate, getYesterdayDate, getDayNumber, getDaysRemaining, getDaysUntilStart, challengeHasStarted } from '@/lib/utils'
+import {
+  getTodayDate,
+  getYesterdayDate,
+  getDayNumber,
+  getDaysRemaining,
+  getDaysUntilStart,
+  challengeHasStarted,
+  hasLoggedActivity,
+  isLogComplete,
+} from '@/lib/utils'
 import MemberCard from '@/components/MemberCard'
 import ContributionGarden from '@/components/ContributionGarden'
 import Leaderboard from '@/components/Leaderboard'
 import NavBar from '@/components/NavBar'
 import type { Profile, DailyLog, ChallengeSettings, MemberWithStats } from '@/types'
+
+const POLL_MS = 30_000
 
 export default function DashboardPage() {
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -18,78 +29,81 @@ export default function DashboardPage() {
   const [memberLogsMap, setMemberLogsMap] = useState<Map<string, DailyLog[]>>(new Map())
   const [myLogs, setMyLogs] = useState<DailyLog[]>([])
   const [loading, setLoading] = useState(true)
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null)
   const channelRef = useRef<ReturnType<ReturnType<typeof createClient>['channel']> | null>(null)
+  const profileRef = useRef<Profile | null>(null)
+
+  const refreshData = useCallback(async (silent = false) => {
+    const p = profileRef.current
+    if (!p) return
+
+    const todayStr = getTodayDate(p.timezone)
+    const yesterdayStr = getYesterdayDate(p.timezone)
+
+    const [membersData, settingsData] = await Promise.all([
+      getMembersWithStats(todayStr, yesterdayStr),
+      getChallengeSettings(),
+    ])
+
+    const startDate = settingsData?.start_date ?? '2026-05-19'
+
+    const [logsEntries, myLogsData] = await Promise.all([
+      Promise.all(
+        membersData.map(async m => {
+          const logs = await getUserLogs(m.id, startDate)
+          return [m.id, logs] as [string, DailyLog[]]
+        })
+      ),
+      getUserLogs(p.id, startDate),
+    ])
+
+    setMembers(membersData)
+    setSettings(settingsData)
+    setMemberLogsMap(new Map(logsEntries))
+    setMyLogs(myLogsData)
+    setLastSyncedAt(new Date())
+    if (!silent) setLoading(false)
+  }, [])
 
   useEffect(() => {
     const supabase = createClient()
+    let pollTimer: ReturnType<typeof setInterval> | null = null
 
-    async function load() {
+    async function init() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { window.location.href = '/login'; return }
 
       const p = await getProfile(user.id)
       if (!p) { window.location.href = '/my-profile'; return }
 
-      const todayStr = getTodayDate(p.timezone)
-      const yesterdayStr = getYesterdayDate(p.timezone)
-
-      const [membersData, settingsData] = await Promise.all([
-        getMembersWithStats(todayStr, yesterdayStr),
-        getChallengeSettings(),
-      ])
-
-      const startDate = settingsData?.start_date ?? '2026-05-16'
-
-      const sevenDaysAgo = new Date()
-      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
-      const sevenDaysAgoStr = sevenDaysAgo.toLocaleDateString('en-CA')
-
-      const [logsEntries, myLogsData] = await Promise.all([
-        Promise.all(
-          membersData.map(async m => {
-            const logs = await getUserLogs(m.id, sevenDaysAgoStr)
-            return [m.id, logs] as [string, DailyLog[]]
-          })
-        ),
-        getUserLogs(user.id, startDate),
-      ])
-
+      profileRef.current = p
       setProfile(p)
-      setMembers(membersData)
-      setSettings(settingsData)
-      setMemberLogsMap(new Map(logsEntries))
-      setMyLogs(myLogsData)
-      setLoading(false)
+      await refreshData()
 
-      // Subscribe to live updates for today's logs
       channelRef.current = supabase
-        .channel('today-logs-live')
+        .channel('daily-logs-live')
         .on(
           'postgres_changes',
-          { event: '*', schema: 'public', table: 'daily_logs', filter: `log_date=eq.${todayStr}` },
-          (payload) => {
-            const updated = payload.new as DailyLog
-            setMembers(prev => prev.map(m =>
-              m.id === updated.user_id ? { ...m, today_log: updated } : m
-            ))
-            if (updated.user_id === user.id) {
-              setMyLogs(prev => {
-                const idx = prev.findIndex(l => l.log_date === updated.log_date)
-                if (idx >= 0) return prev.map(l => l.log_date === updated.log_date ? updated : l)
-                return [updated, ...prev]
-              })
-            }
-          }
+          { event: '*', schema: 'public', table: 'daily_logs' },
+          () => { void refreshData(true) }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'streaks' },
+          () => { void refreshData(true) }
         )
         .subscribe()
+
+      pollTimer = setInterval(() => { void refreshData(true) }, POLL_MS)
     }
 
-    load()
+    init()
 
     return () => {
+      if (pollTimer) clearInterval(pollTimer)
       if (channelRef.current) supabase.removeChannel(channelRef.current)
     }
-  }, [])
+  }, [refreshData])
 
   if (loading || !profile || !settings) {
     return (
@@ -100,13 +114,14 @@ export default function DashboardPage() {
   }
 
   const startDate = settings.start_date
-  const endDate = settings.end_date
   const dayNumber = getDayNumber(startDate)
   const daysLeft = getDaysRemaining(startDate)
   const daysUntilStart = getDaysUntilStart(startDate)
   const started = challengeHasStarted(startDate)
   const activeCount = members.filter(m => m.is_active).length
-  const hasLoggedToday = members.find(m => m.id === profile.id)?.today_log !== null
+  const myMember = members.find(m => m.id === profile.id)
+  const hasLoggedToday = hasLoggedActivity(myMember?.today_log ?? null)
+  const hasCompletedToday = isLogComplete(myMember?.today_log ?? null)
 
   const sortedMembers = [...members].sort((a, b) => {
     const aStreak = a.streak?.current_streak ?? 0
@@ -120,7 +135,6 @@ export default function DashboardPage() {
       <NavBar profile={profile} />
 
       <main className="max-w-4xl mx-auto px-4 py-6 space-y-6">
-        {/* Header */}
         <div className="bg-white rounded-2xl border border-gray-200 p-5">
           <div className="flex items-start justify-between">
             <div>
@@ -148,12 +162,17 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="mt-4 flex items-center gap-4 text-sm">
+          <div className="mt-4 flex items-center gap-4 text-sm flex-wrap">
             <div className="flex items-center gap-1.5 text-gray-600">
               <span>👥</span>
               <span className="font-medium">{activeCount}</span>
               <span>members active</span>
             </div>
+            {lastSyncedAt && (
+              <span className="text-xs text-gray-400">
+                Updated {lastSyncedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+              </span>
+            )}
             {!hasLoggedToday && (
               <button
                 onClick={() => { window.location.href = '/log-progress' }}
@@ -162,12 +181,19 @@ export default function DashboardPage() {
                 Log Today ✍️
               </button>
             )}
-            {hasLoggedToday && (
-              <span className="ml-auto text-teal-600 text-sm font-medium">✅ Logged today!</span>
+            {hasLoggedToday && !hasCompletedToday && (
+              <button
+                onClick={() => { window.location.href = '/log-progress' }}
+                className="ml-auto text-amber-700 text-sm font-medium hover:underline"
+              >
+                Continue today&apos;s log →
+              </button>
+            )}
+            {hasCompletedToday && (
+              <span className="ml-auto text-teal-600 text-sm font-medium">✅ Day complete!</span>
             )}
           </div>
 
-          {/* Global progress bar */}
           <div className="mt-4">
             <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
               <div
@@ -182,13 +208,12 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Member cards */}
         <div>
           <div className="flex items-center gap-2 mb-3">
             <h2 className="text-lg font-bold text-gray-900">Members</h2>
             <span className="flex items-center gap-1 text-xs text-teal-600 font-medium">
               <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse inline-block" />
-              Live
+              Live · refreshes every 30s
             </span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -198,12 +223,12 @@ export default function DashboardPage() {
                 member={member}
                 rank={i + 1}
                 recentLogs={memberLogsMap.get(member.id) ?? []}
+                startDate={startDate}
               />
             ))}
           </div>
         </div>
 
-        {/* My contribution garden */}
         <div>
           <h2 className="text-lg font-bold text-gray-900 mb-3">My Activity</h2>
           <ContributionGarden
@@ -215,14 +240,12 @@ export default function DashboardPage() {
           />
         </div>
 
-        {/* Leaderboard */}
         <div>
           <h2 className="text-lg font-bold text-gray-900 mb-3">Leaderboard</h2>
           <Leaderboard members={members} />
         </div>
       </main>
 
-      {/* Your Commitment floating widget */}
       <Link
         href="/sign"
         className="fixed bottom-5 left-5 z-50 flex items-center gap-3 bg-white border border-gray-200 shadow-lg rounded-2xl pl-3 pr-4 py-3 hover:shadow-xl hover:border-gray-300 transition-all"

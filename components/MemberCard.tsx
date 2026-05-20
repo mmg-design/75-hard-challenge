@@ -2,12 +2,20 @@
 
 import Link from 'next/link'
 import type { MemberWithStats, DailyLog } from '@/types'
-import { isLogComplete, countMetrics, formatDate, CHALLENGE_START } from '@/lib/utils'
+import {
+  isLogComplete,
+  countMetrics,
+  formatDate,
+  hasLoggedActivity,
+  WATER_GOAL_OZ,
+  READING_GOAL_PAGES,
+} from '@/lib/utils'
 
 interface Props {
   member: MemberWithStats
   rank: number
   recentLogs: DailyLog[]
+  startDate: string
 }
 
 const METRICS = [
@@ -36,26 +44,26 @@ const METRICS = [
     key: 'water',
     label: 'Water',
     icon: '💧',
-    done: (l: DailyLog) => l.water_oz >= 64,
+    done: (l: DailyLog) => l.water_oz >= WATER_GOAL_OZ,
     value: (l: DailyLog) => `${l.water_oz} oz`,
   },
   {
     key: 'reading',
     label: 'Reading',
     icon: '📖',
-    done: (l: DailyLog) => l.pages_read >= 10,
+    done: (l: DailyLog) => l.pages_read >= READING_GOAL_PAGES,
     value: (l: DailyLog) => `${l.pages_read} pgs`,
   },
 ]
 
-export default function MemberCard({ member, rank, recentLogs }: Props) {
+export default function MemberCard({ member, rank, recentLogs, startDate }: Props) {
   const streak = member.streak
   const todayLog = member.today_log
-  const yesterdayLog = member.yesterday_log
   const totalCompleted = streak?.total_days_completed ?? 0
   const currentStreak = streak?.current_streak ?? 0
   const metricsToday = countMetrics(todayLog)
-  const todayComplete = metricsToday === 5
+  const todayHasActivity = hasLoggedActivity(todayLog)
+  const todayComplete = isLogComplete(todayLog)
   const progressPct = Math.round((totalCompleted / 75) * 100)
 
   return (
@@ -126,7 +134,7 @@ export default function MemberCard({ member, rank, recentLogs }: Props) {
       <div className="px-4 pb-3">
         <div className="flex items-center justify-between mb-1.5">
           <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Today</span>
-          {todayLog ? (
+          {todayHasActivity ? (
             <span className={`text-xs font-semibold rounded-full px-2 py-0.5 ${
               todayComplete
                 ? 'bg-teal-100 text-teal-700'
@@ -141,8 +149,8 @@ export default function MemberCard({ member, rank, recentLogs }: Props) {
 
         <div className="grid grid-cols-5 gap-1">
           {METRICS.map(m => {
-            const done = todayLog ? m.done(todayLog) : null
-            const val = todayLog ? m.value(todayLog) : ''
+            const done = todayHasActivity ? m.done(todayLog!) : null
+            const val = todayHasActivity ? m.value(todayLog!) : ''
             return (
               <div
                 key={m.key}
@@ -175,17 +183,17 @@ export default function MemberCard({ member, rank, recentLogs }: Props) {
       {/* ── History (always visible, horizontally scrollable) ── */}
       {(() => {
         const challengeLogs = recentLogs
-          .filter(l => l.log_date >= CHALLENGE_START)
+          .filter(l => l.log_date >= startDate && hasLoggedActivity(l))
           .sort((a, b) => a.log_date.localeCompare(b.log_date))
 
         const today = new Date().toLocaleDateString('en-CA')
-        const challengeStarted = today >= CHALLENGE_START
+        const challengeStarted = today >= startDate
 
         return (
           <div className="border-t border-gray-100 px-4 pb-4 pt-3">
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">History</p>
             {!challengeStarted ? (
-              <p className="text-xs text-gray-400">Challenge starts May 16</p>
+              <p className="text-xs text-gray-400">Challenge has not started yet</p>
             ) : challengeLogs.length === 0 ? (
               <p className="text-xs text-gray-400">No logs yet</p>
             ) : (
@@ -193,7 +201,7 @@ export default function MemberCard({ member, rank, recentLogs }: Props) {
                 <div className="flex gap-2 pb-1 min-w-max">
                   {challengeLogs.map(log => {
                     const n = countMetrics(log)
-                    const complete = n === 5
+                    const complete = isLogComplete(log)
                     const [month, day] = formatDate(log.log_date).split(' ')
                     return (
                       <div key={log.log_date} className="flex flex-col items-center gap-1 w-10">

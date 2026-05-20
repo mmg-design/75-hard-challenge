@@ -62,6 +62,36 @@ In Supabase → Authentication → URL Configuration:
 - **Site URL**: your Vercel deployment URL (e.g., `https://75hard.vercel.app`)
 - **Redirect URLs**: add your Vercel URL + `/auth/callback`
 
+## 8. Slack daily recap (Vercel Cron)
+
+In **Vercel → Project → Settings → Environment Variables**, add (Production):
+
+| Variable | Purpose |
+|----------|---------|
+| `SLACK_WEBHOOK_URL` | Incoming webhook from Slack |
+| `SUPABASE_SERVICE_ROLE_KEY` | Service role key (Settings → API in Supabase) |
+| `CRON_SECRET` | Random string; Vercel Cron sends it as `Authorization: Bearer …` |
+
+`vercel.json` runs `/api/daily-recap` daily at **7:00 UTC** (~midnight Mountain Time). After deploy, test manually:
+
+```bash
+curl -H "Authorization: Bearer YOUR_CRON_SECRET" "https://YOUR-APP.vercel.app/api/daily-recap"
+```
+
+Or send a test ping to Slack only:
+
+```bash
+curl "https://YOUR-APP.vercel.app/api/daily-recap?msg=75+Hard+test+from+Cursor"
+```
+
+## 9. Fix streak math (one-time, if the app was already live)
+
+If streaks look wrong (water goal mismatch), run `public/migrations/20260520_fix_streak_water_goal.sql` in the Supabase SQL Editor. It aligns “complete day” with the app (64 oz water + progress photo) and recalculates everyone.
+
+## 10. Supabase Realtime (recommended)
+
+In Supabase → **Database → Publications**, ensure `supabase_realtime` includes `daily_logs` and `streaks`. The dashboard also polls every 30 seconds as a fallback.
+
 ## Notes
 
 - **Invite code**: `75HARD2026` — share this with your group members

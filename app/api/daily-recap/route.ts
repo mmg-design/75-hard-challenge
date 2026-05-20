@@ -3,35 +3,71 @@ import { NextResponse } from 'next/server'
 import { getDayNumber } from '@/lib/utils'
 import type { DailyLog, Profile, Streak } from '@/types'
 
+const RECAP_TIMEZONE = 'America/Denver'
+
 const METRIC_LABELS = [
   'Diet',
   'Outdoor workout',
   'Indoor workout',
   'Water (64 oz)',
   'Reading (10 pg)',
+  'Progress photo',
 ]
 
-const METRIC_CHECKS: ((l: DailyLog) => boolean)[] = [
-  l => l.diet_complete,
-  l => l.outdoor_workout_complete,
-  l => l.indoor_workout_complete,
-  l => l.water_oz >= 64,
-  l => l.pages_read >= 10,
-]
+function isDayComplete(log: DailyLog): boolean {
+  return (
+    log.diet_complete &&
+    log.outdoor_workout_complete &&
+    log.indoor_workout_complete &&
+    log.water_oz >= 64 &&
+    log.pages_read >= 10 &&
+    !!log.progress_picture_url?.trim()
+  )
+}
 
 function countMetrics(log: DailyLog): number {
-  return METRIC_CHECKS.filter(check => check(log)).length
+  let n = 0
+  if (log.diet_complete) n++
+  if (log.outdoor_workout_complete) n++
+  if (log.indoor_workout_complete) n++
+  if (log.water_oz >= 64) n++
+  if (log.pages_read >= 10) n++
+  if (log.progress_picture_url?.trim()) n++
+  return n
+}
+
+function hasAnyActivity(log: DailyLog): boolean {
+  return countMetrics(log) > 0
+}
+
+function authorizeCron(request: Request): { ok: true } | { ok: false; response: NextResponse } {
+  const cronSecret = process.env.CRON_SECRET
+  if (!cronSecret) return { ok: true }
+
+  const authHeader = request.headers.get('authorization')
+  const bearer = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null
+  const querySecret = new URL(request.url).searchParams.get('secret')
+
+  if (bearer === cronSecret || querySecret === cronSecret) return { ok: true }
+
+  return {
+    ok: false,
+    response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
+  }
 }
 
 export async function GET(request: Request) {
+  const auth = authorizeCron(request)
+  if (!auth.ok) return auth.response
+
   const webhookUrl = process.env.SLACK_WEBHOOK_URL
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 
   if (!webhookUrl) {
     return NextResponse.json({ error: 'SLACK_WEBHOOK_URL not configured' }, { status: 500 })
   }
 
-  // Allow a one-off custom message via ?msg=... (no DB needed)
   const { searchParams } = new URL(request.url)
   const customMsg = searchParams.get('msg')
   if (customMsg) {
@@ -40,24 +76,25 @@ export async function GET(request: Request) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: customMsg }),
     })
-    return NextResponse.json({ ok: res.ok })
+    const body = await res.text()
+    return NextResponse.json({ ok: res.ok, slackStatus: res.status, slackBody: body })
   }
 
-  if (!serviceKey) {
-    return NextResponse.json({ error: 'SUPABASE_SERVICE_ROLE_KEY not configured' }, { status: 500 })
+  if (!serviceKey || !supabaseUrl) {
+    return NextResponse.json({
+      error: 'SUPABASE_SERVICE_ROLE_KEY or NEXT_PUBLIC_SUPABASE_URL not configured',
+    }, { status: 500 })
   }
 
-  // Service role client bypasses RLS — safe for server-only cron use
-  const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, serviceKey)
+  const supabase = createClient(supabaseUrl, serviceKey)
 
-  // Use Mountain Time for the "today" date
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Denver' })
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: RECAP_TIMEZONE })
 
   const [
-    { data: profiles },
-    { data: todayLogs },
-    { data: streaks },
-    { data: settingsRows },
+    { data: profiles, error: profilesError },
+    { data: todayLogs, error: logsError },
+    { data: streaks, error: streaksError },
+    { data: settingsRows, error: settingsError },
   ] = await Promise.all([
     supabase.from('profiles').select('*').eq('is_active', true).order('first_name'),
     supabase.from('daily_logs').select('*').eq('log_date', today),
@@ -65,10 +102,19 @@ export async function GET(request: Request) {
     supabase.from('challenge_settings').select('*').order('created_at', { ascending: false }).limit(1),
   ])
 
-  const startDate: string = settingsRows?.[0]?.start_date ?? '2026-05-16'
+  if (profilesError || logsError || streaksError || settingsError) {
+    return NextResponse.json({
+      error: 'Database query failed',
+      profilesError: profilesError?.message,
+      logsError: logsError?.message,
+      streaksError: streaksError?.message,
+      settingsError: settingsError?.message,
+    }, { status: 500 })
+  }
+
+  const startDate: string = settingsRows?.[0]?.start_date ?? '2026-05-19'
   const dayNumber = getDayNumber(startDate)
 
-  // Don't send until the challenge has actually started
   if (dayNumber <= 0) {
     return NextResponse.json({ ok: true, skipped: true, reason: 'Challenge has not started yet' })
   }
@@ -82,19 +128,24 @@ export async function GET(request: Request) {
     const log = logMap.get(p.id)
     const currentStreak = streakMap.get(p.id)?.current_streak ?? 0
 
-    if (!log) {
+    if (!log || !hasAnyActivity(log)) {
       return `❌ *${p.first_name} ${p.last_name}* — Not logged yet`
     }
 
-    const n = countMetrics(log)
-    if (n === 5) {
-      return `✅ *${p.first_name} ${p.last_name}* — All 5 complete  🔥 ${currentStreak}-day streak`
+    if (isDayComplete(log)) {
+      return `✅ *${p.first_name} ${p.last_name}* — All requirements complete  🔥 ${currentStreak}-day streak`
     }
 
-    const missed = METRIC_CHECKS
-      .map((check, i) => (check(log) ? null : METRIC_LABELS[i]))
-      .filter(Boolean)
-    return `⚠️ *${p.first_name} ${p.last_name}* — ${n}/5  _(missed: ${missed.join(', ')})_`
+    const missed: string[] = []
+    if (!log.diet_complete) missed.push(METRIC_LABELS[0])
+    if (!log.outdoor_workout_complete) missed.push(METRIC_LABELS[1])
+    if (!log.indoor_workout_complete) missed.push(METRIC_LABELS[2])
+    if (log.water_oz < 64) missed.push(METRIC_LABELS[3])
+    if (log.pages_read < 10) missed.push(METRIC_LABELS[4])
+    if (!log.progress_picture_url?.trim()) missed.push(METRIC_LABELS[5])
+
+    const n = countMetrics(log)
+    return `⚠️ *${p.first_name} ${p.last_name}* — ${n}/6  _(missed: ${missed.join(', ')})_`
   })
 
   const allComplete = memberLines.every(l => l.startsWith('✅'))
@@ -103,7 +154,7 @@ export async function GET(request: Request) {
     : `Day ${dayNumber} of 75 · ${daysLeft} day${daysLeft !== 1 ? 's' : ''} remaining.`
 
   const message = [
-    `📊 *75 Hard — Day ${dayNumber} Recap*`,
+    `📊 *75 Hard — Day ${dayNumber} Recap* (${today})`,
     '',
     ...memberLines,
     '',
@@ -116,14 +167,21 @@ export async function GET(request: Request) {
     body: JSON.stringify({ text: message }),
   })
 
+  const slackBody = await slackRes.text()
+
   if (!slackRes.ok) {
-    return NextResponse.json({ error: 'Slack delivery failed', slackStatus: slackRes.status }, { status: 502 })
+    return NextResponse.json({
+      error: 'Slack delivery failed',
+      slackStatus: slackRes.status,
+      slackBody,
+    }, { status: 502 })
   }
 
   return NextResponse.json({
     ok: true,
     day: dayNumber,
     today,
+    timezone: RECAP_TIMEZONE,
     members: (profiles ?? []).length,
     message,
   })

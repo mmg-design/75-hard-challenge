@@ -1,8 +1,10 @@
 import { DailyLog } from '@/types'
 
-export const CHALLENGE_START = '2026-05-16'
-export const CHALLENGE_END = '2026-07-29'
+export const CHALLENGE_START = '2026-05-19'
+export const CHALLENGE_END = '2026-07-02'
 export const TOTAL_DAYS = 75
+export const WATER_GOAL_OZ = 64
+export const READING_GOAL_PAGES = 10
 
 export function getTodayDate(timezone = 'America/Denver'): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: timezone })
@@ -52,15 +54,32 @@ export function formatDate(dateStr: string): string {
   })
 }
 
-export function isLogComplete(log: DailyLog | null): boolean {
+export function hasProgressPicture(log: DailyLog | null): boolean {
+  return !!log?.progress_picture_url?.trim()
+}
+
+/** True when the user has saved any real progress for the day (not an empty auto-draft). */
+export function hasLoggedActivity(log: DailyLog | null): boolean {
   if (!log) return false
+  return (
+    log.diet_complete ||
+    log.outdoor_workout_complete ||
+    log.indoor_workout_complete ||
+    log.water_oz > 0 ||
+    log.pages_read > 0 ||
+    hasProgressPicture(log)
+  )
+}
+
+export function isLogComplete(log: DailyLog | null): boolean {
+  if (!log || !hasLoggedActivity(log)) return false
   return (
     log.diet_complete &&
     log.outdoor_workout_complete &&
     log.indoor_workout_complete &&
-    log.water_oz >= 64 &&
-    log.pages_read >= 10 &&
-    log.progress_picture_url !== null
+    log.water_oz >= WATER_GOAL_OZ &&
+    log.pages_read >= READING_GOAL_PAGES &&
+    hasProgressPicture(log)
   )
 }
 
@@ -70,8 +89,8 @@ export function countMetrics(log: DailyLog | null): number {
   if (log.diet_complete) n++
   if (log.outdoor_workout_complete) n++
   if (log.indoor_workout_complete) n++
-  if (log.water_oz >= 64) n++
-  if (log.pages_read >= 10) n++
+  if (log.water_oz >= WATER_GOAL_OZ) n++
+  if (log.pages_read >= READING_GOAL_PAGES) n++
   return n
 }
 

@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { upsertDailyLog, uploadProgressPicture, updateProfile } from '@/lib/db'
-import { getTodayDate } from '@/lib/utils'
+import { getTodayDate, hasLoggedActivity, isLogComplete } from '@/lib/utils'
 import type { DailyLog } from '@/types'
 
 interface Props {
@@ -49,23 +49,29 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     } catch {}
   }, [diet, outdoor, indoor, water, pages, picUrl])
 
-  // Auto-save to DB so teammates see live progress on their dashboards
+  // Auto-save only after the user has entered real progress (avoids empty rows for every visitor)
   useEffect(() => {
     if (submitting || success) return
+    const draft = {
+      user_id: userId,
+      log_date: today,
+      diet_complete: diet,
+      outdoor_workout_complete: outdoor,
+      indoor_workout_complete: indoor,
+      water_oz: water,
+      pages_read: pages,
+      progress_picture_url: picUrl,
+    }
+    if (!hasLoggedActivity(draft as DailyLog)) return
+
     const timer = setTimeout(async () => {
-      await upsertDailyLog({
-        user_id: userId,
-        log_date: today,
-        diet_complete: diet,
-        outdoor_workout_complete: outdoor,
-        indoor_workout_complete: indoor,
-        water_oz: water,
-        pages_read: pages,
-        progress_picture_url: picUrl,
-      })
+      const { error: saveError } = await upsertDailyLog(draft)
+      if (saveError) {
+        setError('Could not sync progress. Check your connection and try again.')
+      }
     }, 800)
     return () => clearTimeout(timer)
-  }, [diet, outdoor, indoor, water, pages, picUrl])
+  }, [diet, outdoor, indoor, water, pages, picUrl, submitting, success, today, userId])
 
   // Dietary guidelines inline edit
   const [guidelines, setGuidelines] = useState(initialGuidelines ?? '')
@@ -134,6 +140,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     })
 
     if (submitError) {
+      console.error('upsertDailyLog failed', submitError)
       setError('Failed to save your log. Please try again.')
       setSubmitting(false)
       return
@@ -153,7 +160,11 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
         <p className="text-gray-500 text-sm max-w-xs">
           Great work! Check the dashboard to see how the group is doing.
         </p>
-        {isComplete && (
+        {isLogComplete({
+          id: '', user_id: userId, log_date: today, created_at: '', updated_at: '',
+          diet_complete: diet, outdoor_workout_complete: outdoor, indoor_workout_complete: indoor,
+          water_oz: water, pages_read: pages, progress_picture_url: picUrl,
+        }) && (
           <div className="mt-4 inline-flex items-center gap-2 bg-teal-50 text-teal-700 rounded-full px-4 py-2 text-sm font-semibold">
             <span>✅</span> All 5 metrics complete!
           </div>

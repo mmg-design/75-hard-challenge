@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import type { DailyLog } from '@/types'
-import { countMetrics, formatDate } from '@/lib/utils'
+import { countMetrics, formatDate, isLogComplete, hasLoggedActivity } from '@/lib/utils'
 
 interface Props {
   logs: DailyLog[]
@@ -109,13 +109,14 @@ export default function ProfileCalendar({ logs, startDate }: Props) {
             const isBeforeStart = dateStr < startDate
             const isSelected = selected === dateStr
             const n = countMetrics(log)
-            const complete = n === 5
+            const complete = isLogComplete(log)
+            const hasActivity = hasLoggedActivity(log)
 
             let bg = 'bg-gray-50'
             let text = 'text-gray-300'
 
             if (!isFuture && !isBeforeStart) {
-              if (!log) {
+              if (!hasActivity) {
                 bg = 'bg-gray-50'
                 text = 'text-gray-400'
               } else if (complete) {
@@ -133,7 +134,7 @@ export default function ProfileCalendar({ logs, startDate }: Props) {
               }
             }
 
-            const clickable = !!log
+            const clickable = hasActivity
 
             const photo = log?.progress_picture_url ?? null
 
@@ -160,7 +161,7 @@ export default function ProfileCalendar({ logs, startDate }: Props) {
                   />
                 )}
                 <span className="relative leading-none">{date.getDate()}</span>
-                {log && (
+                {hasActivity && (
                   <span className="relative text-[8px] leading-none mt-0.5 opacity-70">
                     {complete ? '✓' : `${n}/5`}
                   </span>
