@@ -37,11 +37,8 @@ export default function DashboardPage() {
     const p = profileRef.current
     if (!p) return
 
-    const todayStr = getTodayDate(p.timezone)
-    const yesterdayStr = getYesterdayDate(p.timezone)
-
     const [membersData, settingsData] = await Promise.all([
-      getMembersWithStats(todayStr, yesterdayStr),
+      getMembersWithStats(),
       getChallengeSettings(),
     ])
 

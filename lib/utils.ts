@@ -11,9 +11,29 @@ export function getTodayDate(timezone = 'America/Denver'): string {
 }
 
 export function getYesterdayDate(timezone = 'America/Denver'): string {
-  const d = new Date()
+  const today = getTodayDate(timezone)
+  const d = new Date(today + 'T12:00:00')
   d.setDate(d.getDate() - 1)
-  return d.toLocaleDateString('en-CA', { timeZone: timezone })
+  return d.toLocaleDateString('en-CA')
+}
+
+/** Count of 6 daily requirements (5 metrics + progress photo). */
+export function countAllRequirements(log: DailyLog | null): number {
+  if (!log) return 0
+  return countMetrics(log) + (hasProgressPicture(log) ? 1 : 0)
+}
+
+export const TOTAL_REQUIREMENTS = 6
+
+/** Last N calendar days of the challenge through member's local today. */
+export function getRecentChallengeDates(
+  startDate: string,
+  memberToday: string,
+  maxDays = 14
+): string[] {
+  if (memberToday < startDate) return []
+  const all = getDatesBetween(startDate, memberToday)
+  return all.length <= maxDays ? all : all.slice(-maxDays)
 }
 
 export function getDayNumber(startDate: string): number {
