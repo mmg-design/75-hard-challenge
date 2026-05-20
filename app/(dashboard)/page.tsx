@@ -54,16 +54,17 @@ function DashboardContent() {
       getChallengeSettings(),
     ])
 
-    const startDate = settingsData?.start_date ?? '2026-05-19'
+    const startDate = settingsData?.start_date ?? '2026-05-16'
+    const logsFromDate = '2026-05-16'
 
     const [logsEntries, myLogsData] = await Promise.all([
       Promise.all(
         membersData.map(async m => {
-          const logs = await getUserLogs(m.id, startDate)
+          const logs = await getUserLogs(m.id, logsFromDate)
           return [m.id, logs] as [string, DailyLog[]]
         })
       ),
-      getUserLogs(p.id, startDate),
+      getUserLogs(p.id, logsFromDate),
     ])
 
     if (silent) {

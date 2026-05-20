@@ -56,10 +56,11 @@ export default function MemberProfilePage() {
       if (!mp) { setNotFound(true); setLoading(false); return }
 
       const settings = settingsRows?.[0] as ChallengeSettings | undefined
-      const start = settings?.start_date ?? '2026-05-19'
+      const start = settings?.start_date ?? '2026-05-16'
 
+      // Fetch from the hard-coded floor so logs are never hidden by a wrong start_date in DB
       const { data: logsData } = await supabase
-        .from('daily_logs').select('*').eq('user_id', id).gte('log_date', start)
+        .from('daily_logs').select('*').eq('user_id', id).gte('log_date', '2026-05-16')
         .order('log_date', { ascending: false })
 
       setCurrentProfile(cp as Profile)
