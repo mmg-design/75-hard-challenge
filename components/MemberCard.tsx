@@ -9,7 +9,6 @@ import {
   formatDate,
   hasLoggedActivity,
   hasProgressPicture,
-  hasReadingLesson,
   getTodayDate,
   getYesterdayDate,
   getRecentChallengeDates,
@@ -55,18 +54,11 @@ const METRICS = [
     value: (l: DailyLog) => `${l.water_oz} oz`,
   },
   {
-    key: 'pages',
-    label: 'Pages',
+    key: 'reading',
+    label: 'Reading',
     icon: '📖',
     done: (l: DailyLog) => l.pages_read >= READING_GOAL_PAGES,
-    value: (l: DailyLog) => `${l.pages_read}`,
-  },
-  {
-    key: 'lesson',
-    label: 'Lesson',
-    icon: '📝',
-    done: (l: DailyLog) => l.pages_read >= READING_GOAL_PAGES && hasReadingLesson(l),
-    value: () => '',
+    value: (l: DailyLog) => `${l.pages_read} pgs`,
   },
   {
     key: 'photo',
@@ -184,16 +176,9 @@ export default function MemberCard({ member, rank, recentLogs, startDate }: Prop
           )}
         </div>
 
-        <div className="grid grid-cols-7 gap-1">
+        <div className="grid grid-cols-6 gap-1">
           {METRICS.map(m => {
-            let done: boolean | null = null
-            if (todayHasActivity && todayLog) {
-              if (m.key === 'lesson' && todayLog.pages_read < READING_GOAL_PAGES) {
-                done = null
-              } else {
-                done = m.done(todayLog)
-              }
-            }
+            const done = todayHasActivity && todayLog ? m.done(todayLog) : null
             const val = todayHasActivity && todayLog ? m.value(todayLog) : ''
             return (
               <div

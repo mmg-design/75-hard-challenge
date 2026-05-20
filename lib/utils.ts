@@ -6,7 +6,6 @@ export const TOTAL_DAYS = 75
 export const WATER_GOAL_OZ = 64
 export const WATER_MAX_OZ = 128
 export const READING_GOAL_PAGES = 10
-export const READING_LESSON_MIN_CHARS = 20
 export const READING_LESSON_MAX_CHARS = 500
 
 export function getTodayDate(timezone = 'America/Denver'): string {
@@ -21,31 +20,15 @@ export function getYesterdayDate(timezone = 'America/Denver'): string {
 }
 
 export function hasReadingLesson(log: DailyLog | null): boolean {
-  const t = log?.reading_lesson?.trim()
-  return !!t && t.length >= READING_LESSON_MIN_CHARS
+  return !!log?.reading_lesson?.trim()
 }
 
-/** Pages + lesson when pages meet the daily minimum. */
-export function meetsReadingGoal(log: DailyLog | null): boolean {
-  if (!log || log.pages_read < READING_GOAL_PAGES) return false
-  return hasReadingLesson(log)
-}
-
-/** Count of 7 daily requirements. */
+/** Count of 6 tracked requirements for day complete (lesson is optional, not counted). */
 export function countAllRequirements(log: DailyLog | null): number {
-  if (!log) return 0
-  let n = 0
-  if (log.diet_complete) n++
-  if (log.outdoor_workout_complete) n++
-  if (log.indoor_workout_complete) n++
-  if (log.water_oz >= WATER_GOAL_OZ) n++
-  if (log.pages_read >= READING_GOAL_PAGES) n++
-  if (hasReadingLesson(log)) n++
-  if (hasProgressPicture(log)) n++
-  return n
+  return countMetrics(log) + (hasProgressPicture(log) ? 1 : 0)
 }
 
-export const TOTAL_REQUIREMENTS = 7
+export const TOTAL_REQUIREMENTS = 6
 
 /** Last N calendar days of the challenge through member's local today. */
 export function getRecentChallengeDates(
@@ -109,6 +92,7 @@ export function hasLoggedActivity(log: DailyLog | null): boolean {
     log.indoor_workout_complete ||
     log.water_oz > 0 ||
     log.pages_read > 0 ||
+    hasReadingLesson(log) ||
     hasProgressPicture(log)
   )
 }
@@ -120,12 +104,11 @@ export function isLogComplete(log: DailyLog | null): boolean {
     log.outdoor_workout_complete &&
     log.indoor_workout_complete &&
     log.water_oz >= WATER_GOAL_OZ &&
-    meetsReadingGoal(log) &&
+    log.pages_read >= READING_GOAL_PAGES &&
     hasProgressPicture(log)
   )
 }
 
-/** Core checklist metrics (reading counts as one when pages + lesson are done). */
 export function countMetrics(log: DailyLog | null): number {
   if (!log) return 0
   let n = 0
@@ -133,7 +116,7 @@ export function countMetrics(log: DailyLog | null): number {
   if (log.outdoor_workout_complete) n++
   if (log.indoor_workout_complete) n++
   if (log.water_oz >= WATER_GOAL_OZ) n++
-  if (meetsReadingGoal(log)) n++
+  if (log.pages_read >= READING_GOAL_PAGES) n++
   return n
 }
 

@@ -3,33 +3,31 @@ import {
   WATER_GOAL_OZ,
   READING_GOAL_PAGES,
   hasProgressPicture,
-  hasReadingLesson,
-  meetsReadingGoal,
   isLogComplete,
 } from '@/lib/utils'
 
-export type MilestoneId =
+/** One Slack/toast alert per tracking metric when its threshold is first reached that day. */
+export type TrackingMilestoneId =
   | 'diet'
   | 'outdoor'
   | 'indoor'
   | 'water'
   | 'reading_pages'
-  | 'reading_lesson'
   | 'photo'
-  | 'day_complete'
 
-export const MILESTONE_ORDER: MilestoneId[] = [
+export const TRACKING_MILESTONES: TrackingMilestoneId[] = [
   'diet',
   'outdoor',
   'indoor',
   'water',
   'reading_pages',
-  'reading_lesson',
   'photo',
-  'day_complete',
 ]
 
-export function isMilestoneReached(log: DailyLog | null, id: MilestoneId): boolean {
+export function isTrackingMilestoneReached(
+  log: DailyLog | null,
+  id: TrackingMilestoneId
+): boolean {
   if (!log) return false
   switch (id) {
     case 'diet':
@@ -42,58 +40,49 @@ export function isMilestoneReached(log: DailyLog | null, id: MilestoneId): boole
       return log.water_oz >= WATER_GOAL_OZ
     case 'reading_pages':
       return log.pages_read >= READING_GOAL_PAGES
-    case 'reading_lesson':
-      return log.pages_read >= READING_GOAL_PAGES && hasReadingLesson(log)
     case 'photo':
       return hasProgressPicture(log)
-    case 'day_complete':
-      return isLogComplete(log)
     default:
       return false
   }
 }
 
-export function detectNewMilestones(
+export function detectNewTrackingMilestones(
   prev: DailyLog | null,
   next: DailyLog
-): MilestoneId[] {
-  return MILESTONE_ORDER.filter(
-    id => isMilestoneReached(next, id) && !isMilestoneReached(prev, id)
+): TrackingMilestoneId[] {
+  return TRACKING_MILESTONES.filter(
+    id => isTrackingMilestoneReached(next, id) && !isTrackingMilestoneReached(prev, id)
   )
 }
 
 export function milestoneToastMessage(
   firstName: string,
-  id: MilestoneId,
+  id: TrackingMilestoneId,
   log: DailyLog
 ): string {
-  const name = firstName
   switch (id) {
     case 'diet':
-      return `🥗 ${name} completed dietary compliance`
+      return `🥗 ${firstName} completed dietary compliance`
     case 'outdoor':
-      return `🏃 ${name} finished the outdoor workout`
+      return `🏃 ${firstName} finished the outdoor workout`
     case 'indoor':
-      return `🏋️ ${name} finished the indoor workout`
+      return `🏋️ ${firstName} finished the indoor workout`
     case 'water':
-      return `💧 ${name} hit the water goal (${log.water_oz} oz)`
+      return `💧 ${firstName} hit the water goal (${log.water_oz} oz)`
     case 'reading_pages':
-      return `📖 ${name} reached ${READING_GOAL_PAGES} pages read`
-    case 'reading_lesson':
-      return `📝 ${name} shared today's reading lesson`
+      return `📖 ${firstName} reached ${READING_GOAL_PAGES} pages read`
     case 'photo':
-      return `📸 ${name} uploaded their progress photo`
-    case 'day_complete':
-      return `🏆 ${name} completed all requirements for the day!`
+      return `📸 ${firstName} uploaded their progress photo`
     default:
-      return `${name} made progress`
+      return `${firstName} made progress`
   }
 }
 
 export function milestoneSlackLine(
   firstName: string,
   lastName: string,
-  id: MilestoneId,
+  id: TrackingMilestoneId,
   log: DailyLog
 ): string {
   const full = `*${firstName} ${lastName}*`
@@ -108,12 +97,8 @@ export function milestoneSlackLine(
       return `💧 ${full} — Water goal (${log.water_oz} oz)`
     case 'reading_pages':
       return `📖 ${full} — ${log.pages_read} pages read`
-    case 'reading_lesson':
-      return `📝 ${full} — Reading lesson submitted`
     case 'photo':
       return `📸 ${full} — Progress photo uploaded`
-    case 'day_complete':
-      return `🏆 ${full} — *Full day complete!*`
     default:
       return `${full} — Progress update`
   }
@@ -121,16 +106,22 @@ export function milestoneSlackLine(
 
 export async function notifyMilestones(
   logDate: string,
-  milestones: MilestoneId[]
+  milestones: TrackingMilestoneId[]
 ): Promise<void> {
-  if (milestones.length === 0) return
+  const tracking = milestones.filter(m => TRACKING_MILESTONES.includes(m))
+  if (tracking.length === 0) return
   try {
     await fetch('/api/milestone-notify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ log_date: logDate, milestones }),
+      body: JSON.stringify({ log_date: logDate, milestones: tracking }),
     })
   } catch {
-    // Non-blocking; dashboard realtime still updates the group
+    // Non-blocking
   }
+}
+
+/** @deprecated Used only for internal checks */
+export function isDayCompleteMilestone(log: DailyLog | null): boolean {
+  return isLogComplete(log)
 }

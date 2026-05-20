@@ -9,11 +9,10 @@ import {
   WATER_GOAL_OZ,
   WATER_MAX_OZ,
   READING_GOAL_PAGES,
-  READING_LESSON_MIN_CHARS,
   READING_LESSON_MAX_CHARS,
   hasReadingLesson,
 } from '@/lib/utils'
-import { detectNewMilestones, notifyMilestones } from '@/lib/milestones'
+import { detectNewTrackingMilestones, notifyMilestones } from '@/lib/milestones'
 import type { DailyLog } from '@/types'
 
 interface Props {
@@ -95,7 +94,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     if (saveError) return { error: saveError }
 
     if (data) {
-      const newMilestones = detectNewMilestones(prev, data)
+      const newMilestones = detectNewTrackingMilestones(prev, data)
       prevLogRef.current = data
       if (notify && newMilestones.length > 0) {
         await notifyMilestones(today, newMilestones)
@@ -137,23 +136,30 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
   }
 
   async function saveLesson() {
-    const trimmed = lessonDraft.trim()
     if (pages < READING_GOAL_PAGES) {
       setError(`Enter at least ${READING_GOAL_PAGES} pages before saving a lesson.`)
       return
     }
-    if (trimmed.length < READING_LESSON_MIN_CHARS) {
-      setError(`Lesson must be at least ${READING_LESSON_MIN_CHARS} characters.`)
+    const trimmed = lessonDraft.trim()
+    if (!trimmed) {
+      setError('Write something before saving, or skip the lesson for now.')
       return
     }
     setSavingLesson(true)
     setError('')
     setLessonSaved(true)
-    const { error: saveError } = await persistLog(true)
+    const payload = {
+      ...buildPayload(),
+      reading_lesson: trimmed,
+    }
+    const prev = prevLogRef.current
+    const { data, error: saveError } = await upsertDailyLog(payload)
     setSavingLesson(false)
     if (saveError) {
       setLessonSaved(false)
       setError('Failed to save lesson. Please try again.')
+    } else if (data) {
+      prevLogRef.current = data
     }
   }
 
@@ -175,7 +181,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
   const isComplete = isLogComplete(logSnapshot)
   const canSubmit = !uploading && !submitting
   const showLesson = pages >= READING_GOAL_PAGES
-  const lessonValid = lessonDraft.trim().length >= READING_LESSON_MIN_CHARS
+  const lessonCanSave = lessonDraft.trim().length > 0
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -206,10 +212,6 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!canSubmit) return
-    if (pages >= READING_GOAL_PAGES && !lessonSaved) {
-      setError('Save your reading lesson before submitting.')
-      return
-    }
     setSubmitting(true)
     setError('')
 
@@ -370,14 +372,14 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
 
         {showLesson && (
           <div className="pt-2 border-t border-gray-100 space-y-2">
-            <p className="text-sm font-medium text-gray-900">One lesson from today&apos;s reading</p>
-            <p className="text-xs text-gray-400">Required at {READING_GOAL_PAGES}+ pages · {READING_LESSON_MIN_CHARS}–{READING_LESSON_MAX_CHARS} characters</p>
+            <p className="text-sm font-medium text-gray-900">What did you learn from today&apos;s reading?</p>
+            <p className="text-xs text-gray-400">A small insight from today&apos;s reading (optional · visible on your profile only)</p>
             <textarea
               value={lessonDraft}
               onChange={e => { setLessonDraft(e.target.value); setLessonSaved(false) }}
               maxLength={READING_LESSON_MAX_CHARS}
               rows={4}
-              placeholder="What did you learn or take away from today's reading?"
+              placeholder="What did you learn from today's reading?"
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 resize-none"
             />
             <div className="flex items-center justify-between gap-2">
@@ -385,7 +387,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
               <button
                 type="button"
                 onClick={saveLesson}
-                disabled={savingLesson || !lessonValid}
+                disabled={savingLesson || !lessonCanSave}
                 className="text-sm bg-teal-600 text-white font-semibold rounded-lg px-4 py-2 hover:bg-teal-700 disabled:opacity-40"
               >
                 {savingLesson ? 'Saving…' : lessonSaved ? '✓ Lesson saved' : 'Save lesson'}

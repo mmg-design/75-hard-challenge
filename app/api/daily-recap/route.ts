@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
-import { getDayNumber, isLogComplete, hasLoggedActivity, hasReadingLesson } from '@/lib/utils'
+import { getDayNumber, isLogComplete, hasLoggedActivity } from '@/lib/utils'
 import type { DailyLog, Profile, Streak } from '@/types'
 
 const RECAP_TIMEZONE = 'America/Denver'
@@ -11,7 +11,6 @@ const METRIC_LABELS = [
   'Indoor workout',
   'Water (64 oz)',
   'Reading (10 pg)',
-  'Reading lesson',
   'Progress photo',
 ]
 
@@ -22,7 +21,6 @@ function countMetrics(log: DailyLog): number {
   if (log.indoor_workout_complete) n++
   if (log.water_oz >= 64) n++
   if (log.pages_read >= 10) n++
-  if (hasReadingLesson(log)) n++
   if (log.progress_picture_url?.trim()) n++
   return n
 }
@@ -129,11 +127,10 @@ export async function GET(request: Request) {
     if (!log.indoor_workout_complete) missed.push(METRIC_LABELS[2])
     if (log.water_oz < 64) missed.push(METRIC_LABELS[3])
     if (log.pages_read < 10) missed.push(METRIC_LABELS[4])
-    if (!hasReadingLesson(log)) missed.push(METRIC_LABELS[5])
-    if (!log.progress_picture_url?.trim()) missed.push(METRIC_LABELS[6])
+    if (!log.progress_picture_url?.trim()) missed.push(METRIC_LABELS[5])
 
     const n = countMetrics(log)
-    return `⚠️ *${p.first_name} ${p.last_name}* — ${n}/7  _(missed: ${missed.join(', ')})_`
+    return `⚠️ *${p.first_name} ${p.last_name}* — ${n}/6  _(missed: ${missed.join(', ')})_`
   })
 
   const allComplete = memberLines.every(l => l.startsWith('✅'))

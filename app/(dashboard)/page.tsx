@@ -19,7 +19,7 @@ import ContributionGarden from '@/components/ContributionGarden'
 import Leaderboard from '@/components/Leaderboard'
 import NavBar from '@/components/NavBar'
 import { ToastProvider, useToast } from '@/components/ToastProvider'
-import { detectNewMilestones, milestoneToastMessage } from '@/lib/milestones'
+import { detectNewTrackingMilestones, milestoneToastMessage } from '@/lib/milestones'
 import type { Profile, DailyLog, ChallengeSettings, MemberWithStats } from '@/types'
 
 const POLL_MS = 30_000
@@ -71,7 +71,7 @@ function DashboardContent() {
         const log = m.today_log
         const prev = logSnapshotRef.current.get(m.id) ?? null
         if (log) {
-          for (const id of detectNewMilestones(prev, log)) {
+          for (const id of detectNewTrackingMilestones(prev, log)) {
             push(milestoneToastMessage(m.first_name, id, log))
           }
         }

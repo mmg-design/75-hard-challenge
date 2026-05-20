@@ -2,10 +2,10 @@ import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import {
-  type MilestoneId,
-  isMilestoneReached,
+  type TrackingMilestoneId,
+  isTrackingMilestoneReached,
   milestoneSlackLine,
-  MILESTONE_ORDER,
+  TRACKING_MILESTONES,
 } from '@/lib/milestones'
 import type { DailyLog, Profile } from '@/types'
 
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  let body: { log_date?: string; milestones?: MilestoneId[] }
+  let body: { log_date?: string; milestones?: TrackingMilestoneId[] }
   try {
     body = await request.json()
   } catch {
@@ -32,8 +32,8 @@ export async function POST(request: Request) {
   }
 
   const logDate = body.log_date
-  const milestones = (body.milestones ?? []).filter((m): m is MilestoneId =>
-    MILESTONE_ORDER.includes(m as MilestoneId)
+  const milestones = (body.milestones ?? []).filter((m): m is TrackingMilestoneId =>
+    TRACKING_MILESTONES.includes(m as TrackingMilestoneId)
   )
 
   if (!logDate || milestones.length === 0) {
@@ -56,12 +56,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Log or profile not found' }, { status: 404 })
   }
 
-  const verified = milestones.filter(m => isMilestoneReached(log as DailyLog, m))
+  const verified = milestones.filter(m => isTrackingMilestoneReached(log as DailyLog, m))
   if (verified.length === 0) {
     return NextResponse.json({ ok: true, skipped: true, reason: 'No milestones verified' })
   }
 
-  const toNotify: MilestoneId[] = []
+  const toNotify: TrackingMilestoneId[] = []
   for (const m of verified) {
     const { error } = await admin.from('milestone_events').insert({
       user_id: user.id,
