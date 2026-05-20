@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
-import { isLogComplete, countMetrics, formatDate, hasReadingLesson, hasLoggedActivity } from '@/lib/utils'
+import { isLogComplete, countMetrics, formatDate, hasReadingLesson, hasLoggedActivity, normalizeLogDate } from '@/lib/utils'
 import NavBar from '@/components/NavBar'
 import ProfileStats from '@/components/ProfileStats'
 import ContributionGarden from '@/components/ContributionGarden'
@@ -56,7 +56,7 @@ export default function MemberProfilePage() {
       if (!mp) { setNotFound(true); setLoading(false); return }
 
       const settings = settingsRows?.[0] as ChallengeSettings | undefined
-      const start = settings?.start_date ?? '2026-05-16'
+      const start = normalizeLogDate(settings?.start_date ?? '2026-05-16')
 
       const { data: logsData } = await supabase
         .from('daily_logs').select('*').eq('user_id', id).gte('log_date', start)
@@ -66,7 +66,7 @@ export default function MemberProfilePage() {
       setMemberProfile(mp as Profile)
       setStreak(st as Streak | null)
       setStartDate(start)
-      setLogs((logsData ?? []) as DailyLog[])
+      setLogs((logsData ?? []).map(l => ({ ...l, log_date: normalizeLogDate(String(l.log_date)) })) as DailyLog[])
       setLoading(false)
     }
     load()
