@@ -11,8 +11,10 @@ import {
   getDaysRemaining,
   getDaysUntilStart,
   challengeHasStarted,
+  CHALLENGE_TIMEZONE,
   hasLoggedActivity,
   isLogComplete,
+  formatDate,
 } from '@/lib/utils'
 import MemberCard from '@/components/MemberCard'
 import ContributionGarden from '@/components/ContributionGarden'
@@ -54,7 +56,7 @@ function DashboardContent() {
       getChallengeSettings(),
     ])
 
-    const startDate = settingsData?.start_date ?? '2026-05-19'
+    const startDate = settingsData?.start_date ?? '2026-05-20'
 
     const [logsEntries, myLogsData] = await Promise.all([
       Promise.all(
@@ -140,10 +142,10 @@ function DashboardContent() {
   }
 
   const startDate = settings.start_date
-  const dayNumber = getDayNumber(startDate)
+  const dayNumber = getDayNumber(startDate, CHALLENGE_TIMEZONE)
   const daysLeft = getDaysRemaining(startDate)
-  const daysUntilStart = getDaysUntilStart(startDate)
-  const started = challengeHasStarted(startDate)
+  const daysUntilStart = getDaysUntilStart(startDate, CHALLENGE_TIMEZONE)
+  const started = challengeHasStarted(startDate, CHALLENGE_TIMEZONE)
   const activeCount = members.filter(m => m.is_active).length
   const myMember = members.find(m => m.id === profile.id)
   const hasLoggedToday = hasLoggedActivity(myMember?.today_log ?? null)
@@ -167,8 +169,8 @@ function DashboardContent() {
               <h1 className="text-xl font-bold text-gray-900">75 Hard Challenge</h1>
               <p className="text-sm text-gray-500 mt-0.5">
                 {started
-                  ? `Started ${new Date(startDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} · ${daysLeft} days remaining`
-                  : `Starts ${new Date(startDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} · ${daysUntilStart} day${daysUntilStart !== 1 ? 's' : ''} to go`}
+                  ? `Started ${formatDate(startDate)} · ${daysLeft} days remaining`
+                  : `Starts ${formatDate(startDate)} · ${daysUntilStart} day${daysUntilStart !== 1 ? 's' : ''} to go`}
               </p>
             </div>
             <div className="text-right">

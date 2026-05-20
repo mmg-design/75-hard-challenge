@@ -1,6 +1,10 @@
 import { createClient } from './supabase'
-import { getTodayDate, getYesterdayDate } from './utils'
+import { getTodayDate, getYesterdayDate, normalizeLogDate } from './utils'
 import type { DailyLog, Profile, Streak, ChallengeSettings, MemberWithStats } from '@/types'
+
+function normalizeDailyLog(row: DailyLog): DailyLog {
+  return { ...row, log_date: normalizeLogDate(row.log_date) }
+}
 
 export async function getProfile(userId: string): Promise<Profile | null> {
   const supabase = createClient()
@@ -47,8 +51,8 @@ export async function getDailyLog(userId: string, date: string): Promise<DailyLo
     .eq('user_id', userId)
     .eq('log_date', date)
     .maybeSingle()
-  if (error) return null
-  return data
+  if (error || !data) return null
+  return normalizeDailyLog(data)
 }
 
 export async function upsertDailyLog(log: Omit<DailyLog, 'id' | 'created_at' | 'updated_at'>) {
@@ -63,7 +67,7 @@ export async function upsertDailyLog(log: Omit<DailyLog, 'id' | 'created_at' | '
     .upsert(payload, { onConflict: 'user_id,log_date' })
     .select()
     .single()
-  return { data, error }
+  return { data: data ? normalizeDailyLog(data) : null, error }
 }
 
 export async function getUserLogs(userId: string, startDate?: string): Promise<DailyLog[]> {
@@ -75,7 +79,7 @@ export async function getUserLogs(userId: string, startDate?: string): Promise<D
     .order('log_date', { ascending: false })
   if (startDate) query = query.gte('log_date', startDate)
   const { data } = await query
-  return data ?? []
+  return (data ?? []).map(normalizeDailyLog)
 }
 
 export async function getStreak(userId: string): Promise<Streak | null> {
@@ -136,7 +140,7 @@ export async function getMembersWithStats(): Promise<MemberWithStats[]> {
     : { data: [] as DailyLog[] }
 
   const logByUserDate = new Map<string, DailyLog>()
-  for (const l of logs ?? []) {
+  for (const l of (logs ?? []).map(normalizeDailyLog)) {
     logByUserDate.set(`${l.user_id}:${l.log_date}`, l)
   }
 
