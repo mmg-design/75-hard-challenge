@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import type { DailyLog } from '@/types'
-import { countMetrics, formatDate, isLogComplete, hasLoggedActivity, normalizeLogDate } from '@/lib/utils'
+import { countMetrics, formatDate, isLogComplete, hasLoggedActivity } from '@/lib/utils'
 
 interface Props {
   logs: DailyLog[]
@@ -42,7 +42,7 @@ export default function ProfileCalendar({ logs, startDate }: Props) {
   })
   const [selected, setSelected] = useState<string | null>(null)
 
-  const logMap = new Map(logs.map(l => [normalizeLogDate(l.log_date), l]))
+  const logMap = new Map(logs.map(l => [l.log_date, l]))
 
   const year = month.getFullYear()
   const monthIdx = month.getMonth()

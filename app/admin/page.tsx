@@ -67,8 +67,8 @@ export default function AdminPage() {
       setMembers(allMembers)
       setSettings(s)
       setAuditLogs(aLogs)
-      setStartDate(s?.start_date ?? '2026-05-16')
-      setEndDate(s?.end_date ?? '2026-07-29')
+      setStartDate(s?.start_date ?? '2026-05-19')
+      setEndDate(s?.end_date ?? '2026-07-02')
       setLoading(false)
     }
     load()

@@ -1,21 +1,14 @@
 import { DailyLog } from '@/types'
 
-export const CHALLENGE_START = '2026-05-16'
-export const CHALLENGE_END = '2026-07-29'
+export const CHALLENGE_START = '2026-05-19'
+export const CHALLENGE_END = '2026-07-02'
 export const TOTAL_DAYS = 75
 export const WATER_GOAL_OZ = 64
 export const WATER_MAX_OZ = 128
 export const READING_GOAL_PAGES = 10
 export const READING_LESSON_MAX_CHARS = 500
-/** Challenge calendar (dashboard day counter, recap cron). */
-export const CHALLENGE_TIMEZONE = 'America/Denver'
 
-/** Supabase may return `2026-05-19` or `2026-05-19T00:00:00+00:00` — always use YYYY-MM-DD. */
-export function normalizeLogDate(value: string): string {
-  return String(value).slice(0, 10)
-}
-
-export function getTodayDate(timezone = CHALLENGE_TIMEZONE): string {
+export function getTodayDate(timezone = 'America/Denver'): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: timezone })
 }
 
@@ -48,35 +41,28 @@ export function getRecentChallengeDates(
   return all.length <= maxDays ? all : all.slice(-maxDays)
 }
 
-function daysBetweenCalendarDates(start: string, end: string): number {
-  const s = new Date(start + 'T12:00:00')
-  const e = new Date(end + 'T12:00:00')
-  return Math.floor((e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24))
+export function getDayNumber(startDate: string): number {
+  const start = new Date(startDate + 'T00:00:00')
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const diff = Math.floor((today.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
+  if (diff < 0) return 0 // challenge hasn't started
+  return Math.min(diff + 1, TOTAL_DAYS)
 }
 
-export function getDayNumber(
-  startDate: string,
-  timezone: string = CHALLENGE_TIMEZONE
-): number {
-  const today = getTodayDate(timezone)
-  if (today < startDate) return 0
-  return Math.min(daysBetweenCalendarDates(startDate, today) + 1, TOTAL_DAYS)
+export function getDaysUntilStart(startDate: string): number {
+  const start = new Date(startDate + 'T00:00:00')
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const diff = Math.ceil((start.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+  return Math.max(0, diff)
 }
 
-export function getDaysUntilStart(
-  startDate: string,
-  timezone: string = CHALLENGE_TIMEZONE
-): number {
-  const today = getTodayDate(timezone)
-  if (today >= startDate) return 0
-  return daysBetweenCalendarDates(today, startDate)
-}
-
-export function challengeHasStarted(
-  startDate: string,
-  timezone: string = CHALLENGE_TIMEZONE
-): boolean {
-  return getTodayDate(timezone) >= startDate
+export function challengeHasStarted(startDate: string): boolean {
+  const start = new Date(startDate + 'T00:00:00')
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return today >= start
 }
 
 // Days remaining = challenge days not yet completed (counts from today forward)

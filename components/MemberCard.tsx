@@ -12,7 +12,6 @@ import {
   getTodayDate,
   getYesterdayDate,
   getRecentChallengeDates,
-  normalizeLogDate,
   TOTAL_REQUIREMENTS,
   WATER_GOAL_OZ,
   READING_GOAL_PAGES,
@@ -82,28 +81,19 @@ export default function MemberCard({ member, rank, recentLogs, startDate }: Prop
   const todayComplete = isLogComplete(todayLog)
   const progressPct = Math.round((totalCompleted / 75) * 100)
 
-  const logByDate = new Map(
-    recentLogs
-      .map(l => ({ ...l, log_date: normalizeLogDate(l.log_date) }))
-      .filter(l => hasLoggedActivity(l))
-      .map(l => [l.log_date, l])
-  )
-
-  const yesterdayLog =
-    logByDate.get(memberYesterday) ??
-    (member.yesterday_log
-      ? { ...member.yesterday_log, log_date: normalizeLogDate(member.yesterday_log.log_date) }
-      : null)
-
+  const yesterdayComplete = isLogComplete(member.yesterday_log)
   const missedYesterday =
+    memberToday > startDate &&
     memberYesterday >= startDate &&
-    memberYesterday < memberToday &&
-    !hasLoggedActivity(yesterdayLog)
+    !yesterdayComplete
 
+  const logByDate = new Map(
+    recentLogs.filter(l => hasLoggedActivity(l)).map(l => [l.log_date, l])
+  )
   const historyDates = getRecentChallengeDates(startDate, memberToday)
 
   return (
-    <div className={`bg-white rounded-2xl border transition-all duration-200 ${
+    <div className={`bg-white rounded-2xl border transition-all duration-200 overflow-hidden ${
       todayComplete && !missedYesterday ? 'border-teal-200 shadow-sm' : 'border-gray-200'
     }`}>
 
@@ -225,8 +215,8 @@ export default function MemberCard({ member, rank, recentLogs, startDate }: Prop
         ) : historyDates.length === 0 ? (
           <p className="text-xs text-gray-400">No days yet</p>
         ) : (
-          <div className="overflow-x-auto overflow-y-visible py-2 -mx-1 px-2">
-            <div className="flex gap-2 min-w-max">
+          <div className="overflow-x-auto -mx-1 px-1">
+            <div className="flex gap-2 pb-1 min-w-max">
               {historyDates.map(date => {
                 const log = logByDate.get(date) ?? null
                 const hasActivity = hasLoggedActivity(log)
@@ -234,22 +224,13 @@ export default function MemberCard({ member, rank, recentLogs, startDate }: Prop
                 const n = countMetrics(log)
                 const [month, day] = formatDate(date).split(' ')
                 const isToday = date === memberToday
-                const isPast = date < memberToday
 
                 let tileClass: string
                 let tileContent: string
 
                 if (!hasActivity) {
-                  if (isToday) {
-                    tileClass = 'bg-gray-100 text-gray-400 border border-dashed border-gray-300'
-                    tileContent = '—'
-                  } else if (isPast) {
-                    tileClass = 'bg-red-100 text-red-500 border border-red-200'
-                    tileContent = '✗'
-                  } else {
-                    tileClass = 'bg-gray-50 text-gray-300 border border-gray-100'
-                    tileContent = '·'
-                  }
+                  tileClass = 'bg-red-100 text-red-500 border border-red-200'
+                  tileContent = '✗'
                 } else if (complete) {
                   tileClass = 'bg-teal-500 text-white'
                   tileContent = '✓'
@@ -262,17 +243,15 @@ export default function MemberCard({ member, rank, recentLogs, startDate }: Prop
                 }
 
                 return (
-                  <div key={date} className="flex flex-col items-center gap-1 w-10 shrink-0 py-1">
+                  <div key={date} className="flex flex-col items-center gap-1 w-10">
                     <div
                       title={
                         !hasActivity
-                          ? isToday
-                            ? `${formatDate(date)}: Not logged yet today`
-                            : `${formatDate(date)}: No log — day missed`
+                          ? `${formatDate(date)}: No log — day missed`
                           : `${formatDate(date)}: ${countAllRequirements(log)}/${TOTAL_REQUIREMENTS}${complete ? ' — complete' : ''}`
                       }
                       className={`w-10 h-10 rounded-lg flex items-center justify-center text-sm font-bold ${tileClass} ${
-                        isToday ? 'shadow-[0_0_0_2px_#0d9488]' : ''
+                        isToday ? 'ring-2 ring-teal-600 ring-offset-1' : ''
                       }`}
                     >
                       {tileContent}
