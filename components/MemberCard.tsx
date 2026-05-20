@@ -5,14 +5,8 @@ import type { MemberWithStats, DailyLog } from '@/types'
 import {
   isLogComplete,
   countMetrics,
-  countAllRequirements,
   formatDate,
   hasLoggedActivity,
-  hasProgressPicture,
-  getTodayDate,
-  getYesterdayDate,
-  getRecentChallengeDates,
-  TOTAL_REQUIREMENTS,
   WATER_GOAL_OZ,
   READING_GOAL_PAGES,
 } from '@/lib/utils'
@@ -60,43 +54,24 @@ const METRICS = [
     done: (l: DailyLog) => l.pages_read >= READING_GOAL_PAGES,
     value: (l: DailyLog) => `${l.pages_read} pgs`,
   },
-  {
-    key: 'photo',
-    label: 'Photo',
-    icon: '📸',
-    done: (l: DailyLog) => hasProgressPicture(l),
-    value: () => '',
-  },
 ]
 
 export default function MemberCard({ member, rank, recentLogs, startDate }: Props) {
   const streak = member.streak
   const todayLog = member.today_log
-  const memberToday = getTodayDate(member.timezone)
-  const memberYesterday = getYesterdayDate(member.timezone)
   const totalCompleted = streak?.total_days_completed ?? 0
   const currentStreak = streak?.current_streak ?? 0
-  const requirementsToday = countAllRequirements(todayLog)
+  const metricsToday = countMetrics(todayLog)
   const todayHasActivity = hasLoggedActivity(todayLog)
   const todayComplete = isLogComplete(todayLog)
   const progressPct = Math.round((totalCompleted / 75) * 100)
 
-  const yesterdayComplete = isLogComplete(member.yesterday_log)
-  const missedYesterday =
-    memberToday > startDate &&
-    memberYesterday >= startDate &&
-    !yesterdayComplete
-
-  const logByDate = new Map(
-    recentLogs.filter(l => hasLoggedActivity(l)).map(l => [l.log_date, l])
-  )
-  const historyDates = getRecentChallengeDates(startDate, memberToday)
-
   return (
     <div className={`bg-white rounded-2xl border transition-all duration-200 overflow-hidden ${
-      todayComplete && !missedYesterday ? 'border-teal-200 shadow-sm' : 'border-gray-200'
+      todayComplete ? 'border-teal-200 shadow-sm' : 'border-gray-200'
     }`}>
 
+      {/* ── Card header: avatar / name / streak ── */}
       <div className="p-4 pb-3">
         <div className="flex items-center gap-3">
           <div className={`text-xs font-bold w-5 text-center shrink-0 ${rank <= 3 ? 'text-teal-600' : 'text-gray-400'}`}>
@@ -128,14 +103,9 @@ export default function MemberCard({ member, rank, recentLogs, startDate }: Prop
                 {member.first_name} {member.last_name}
               </p>
             </Link>
-            <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+            <div className="flex items-center gap-2 mt-0.5">
               <span className="text-sm font-bold text-orange-500">🔥 {currentStreak}</span>
               <span className="text-xs text-gray-400">streak</span>
-              {missedYesterday && (
-                <span className="text-xs font-semibold text-red-600 bg-red-50 rounded-full px-2 py-0.5">
-                  Missed {formatDate(memberYesterday)}
-                </span>
-              )}
             </div>
           </div>
 
@@ -145,8 +115,10 @@ export default function MemberCard({ member, rank, recentLogs, startDate }: Prop
           >
             View Progress →
           </Link>
+
         </div>
 
+        {/* Overall progress bar */}
         <div className="mt-3 ml-8">
           <div className="flex justify-between text-xs text-gray-400 mb-1">
             <span>{totalCompleted}/75 days complete</span>
@@ -158,28 +130,27 @@ export default function MemberCard({ member, rank, recentLogs, startDate }: Prop
         </div>
       </div>
 
+      {/* ── TODAY metrics row (always visible) ── */}
       <div className="px-4 pb-3">
         <div className="flex items-center justify-between mb-1.5">
-          <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">
-            Today · {formatDate(memberToday)}
-          </span>
+          <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Today</span>
           {todayHasActivity ? (
             <span className={`text-xs font-semibold rounded-full px-2 py-0.5 ${
               todayComplete
                 ? 'bg-teal-100 text-teal-700'
                 : 'bg-amber-50 text-amber-600'
             }`}>
-              {todayComplete ? '✅ Day complete' : `${requirementsToday}/${TOTAL_REQUIREMENTS}`}
+              {todayComplete ? '✅ All done' : `${metricsToday}/5 metrics`}
             </span>
           ) : (
             <span className="text-xs text-gray-400">Not logged yet</span>
           )}
         </div>
 
-        <div className="grid grid-cols-6 gap-1">
+        <div className="grid grid-cols-5 gap-1">
           {METRICS.map(m => {
-            const done = todayHasActivity && todayLog ? m.done(todayLog) : null
-            const val = todayHasActivity && todayLog ? m.value(todayLog) : ''
+            const done = todayHasActivity ? m.done(todayLog!) : null
+            const val = todayHasActivity ? m.value(todayLog!) : ''
             return (
               <div
                 key={m.key}
@@ -200,71 +171,65 @@ export default function MemberCard({ member, rank, recentLogs, startDate }: Prop
                 {val ? (
                   <span className="text-xs text-gray-500 leading-tight mt-0.5">{val}</span>
                 ) : (
-                  <span className="text-xs text-gray-400 leading-tight mt-0.5 truncate w-full">{m.label}</span>
+                  <span className="text-xs text-gray-400 leading-tight mt-0.5">{m.label}</span>
                 )}
               </div>
             )
           })}
         </div>
+
       </div>
 
-      <div className="border-t border-gray-100 px-4 pb-4 pt-3">
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Recent days</p>
-        {memberToday < startDate ? (
-          <p className="text-xs text-gray-400">Challenge has not started yet</p>
-        ) : historyDates.length === 0 ? (
-          <p className="text-xs text-gray-400">No days yet</p>
-        ) : (
-          <div className="overflow-x-auto -mx-1 px-1">
-            <div className="flex gap-2 pb-1 min-w-max">
-              {historyDates.map(date => {
-                const log = logByDate.get(date) ?? null
-                const hasActivity = hasLoggedActivity(log)
-                const complete = isLogComplete(log)
-                const n = countMetrics(log)
-                const [month, day] = formatDate(date).split(' ')
-                const isToday = date === memberToday
+      {/* ── History (always visible, horizontally scrollable) ── */}
+      {(() => {
+        const challengeLogs = recentLogs
+          .filter(l => l.log_date >= startDate && hasLoggedActivity(l))
+          .sort((a, b) => a.log_date.localeCompare(b.log_date))
 
-                let tileClass: string
-                let tileContent: string
+        const today = new Date().toLocaleDateString('en-CA')
+        const challengeStarted = today >= startDate
 
-                if (!hasActivity) {
-                  tileClass = 'bg-red-100 text-red-500 border border-red-200'
-                  tileContent = '✗'
-                } else if (complete) {
-                  tileClass = 'bg-teal-500 text-white'
-                  tileContent = '✓'
-                } else if (n >= 3) {
-                  tileClass = 'bg-teal-200 text-teal-800'
-                  tileContent = String(n)
-                } else {
-                  tileClass = 'bg-amber-200 text-amber-800'
-                  tileContent = String(n)
-                }
-
-                return (
-                  <div key={date} className="flex flex-col items-center gap-1 w-10">
-                    <div
-                      title={
-                        !hasActivity
-                          ? `${formatDate(date)}: No log — day missed`
-                          : `${formatDate(date)}: ${countAllRequirements(log)}/${TOTAL_REQUIREMENTS}${complete ? ' — complete' : ''}`
-                      }
-                      className={`w-10 h-10 rounded-lg flex items-center justify-center text-sm font-bold ${tileClass} ${
-                        isToday ? 'ring-2 ring-teal-600 ring-offset-1' : ''
-                      }`}
-                    >
-                      {tileContent}
-                    </div>
-                    <span className="text-xs text-gray-400 leading-none">{month}</span>
-                    <span className="text-xs font-medium text-gray-600 leading-none">{day}</span>
-                  </div>
-                )
-              })}
-            </div>
+        return (
+          <div className="border-t border-gray-100 px-4 pb-4 pt-3">
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">History</p>
+            {!challengeStarted ? (
+              <p className="text-xs text-gray-400">Challenge has not started yet</p>
+            ) : challengeLogs.length === 0 ? (
+              <p className="text-xs text-gray-400">No logs yet</p>
+            ) : (
+              <div className="overflow-x-auto -mx-1 px-1">
+                <div className="flex gap-2 pb-1 min-w-max">
+                  {challengeLogs.map(log => {
+                    const n = countMetrics(log)
+                    const complete = isLogComplete(log)
+                    const [month, day] = formatDate(log.log_date).split(' ')
+                    return (
+                      <div key={log.log_date} className="flex flex-col items-center gap-1 w-10">
+                        <div
+                          title={`${formatDate(log.log_date)}: ${n}/5 metrics`}
+                          className={`w-10 h-10 rounded-lg flex items-center justify-center text-sm font-bold ${
+                            complete
+                              ? 'bg-teal-500 text-white'
+                              : n >= 3
+                              ? 'bg-teal-200 text-teal-800'
+                              : n >= 1
+                              ? 'bg-amber-200 text-amber-800'
+                              : 'bg-gray-100 text-gray-400'
+                          }`}
+                        >
+                          {complete ? '✓' : n > 0 ? n : '—'}
+                        </div>
+                        <span className="text-xs text-gray-400 leading-none">{month}</span>
+                        <span className="text-xs font-medium text-gray-600 leading-none">{day}</span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        )
+      })()}
     </div>
   )
 }

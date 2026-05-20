@@ -22,7 +22,6 @@ export interface DailyLog {
   indoor_workout_complete: boolean
   water_oz: number
   pages_read: number
-  reading_lesson: string | null
   progress_picture_url: string | null
   created_at: string
   updated_at: string

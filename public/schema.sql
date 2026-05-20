@@ -34,7 +34,6 @@ create table if not exists public.daily_logs (
   indoor_workout_complete boolean not null default false,
   water_oz integer not null default 0 check (water_oz >= 0 and water_oz <= 128),
   pages_read integer not null default 0 check (pages_read >= 0),
-  reading_lesson text,
   progress_picture_url text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),

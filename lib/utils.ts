@@ -4,41 +4,16 @@ export const CHALLENGE_START = '2026-05-19'
 export const CHALLENGE_END = '2026-07-02'
 export const TOTAL_DAYS = 75
 export const WATER_GOAL_OZ = 64
-export const WATER_MAX_OZ = 128
 export const READING_GOAL_PAGES = 10
-export const READING_LESSON_MAX_CHARS = 500
 
 export function getTodayDate(timezone = 'America/Denver'): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: timezone })
 }
 
 export function getYesterdayDate(timezone = 'America/Denver'): string {
-  const today = getTodayDate(timezone)
-  const d = new Date(today + 'T12:00:00')
+  const d = new Date()
   d.setDate(d.getDate() - 1)
-  return d.toLocaleDateString('en-CA')
-}
-
-export function hasReadingLesson(log: DailyLog | null): boolean {
-  return !!log?.reading_lesson?.trim()
-}
-
-/** Count of 6 tracked requirements for day complete (lesson is optional, not counted). */
-export function countAllRequirements(log: DailyLog | null): number {
-  return countMetrics(log) + (hasProgressPicture(log) ? 1 : 0)
-}
-
-export const TOTAL_REQUIREMENTS = 6
-
-/** Last N calendar days of the challenge through member's local today. */
-export function getRecentChallengeDates(
-  startDate: string,
-  memberToday: string,
-  maxDays = 14
-): string[] {
-  if (memberToday < startDate) return []
-  const all = getDatesBetween(startDate, memberToday)
-  return all.length <= maxDays ? all : all.slice(-maxDays)
+  return d.toLocaleDateString('en-CA', { timeZone: timezone })
 }
 
 export function getDayNumber(startDate: string): number {
@@ -92,7 +67,6 @@ export function hasLoggedActivity(log: DailyLog | null): boolean {
     log.indoor_workout_complete ||
     log.water_oz > 0 ||
     log.pages_read > 0 ||
-    hasReadingLesson(log) ||
     hasProgressPicture(log)
   )
 }

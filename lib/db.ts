@@ -1,5 +1,4 @@
 import { createClient } from './supabase'
-import { getTodayDate, getYesterdayDate } from './utils'
 import type { DailyLog, Profile, Streak, ChallengeSettings, MemberWithStats } from '@/types'
 
 export async function getProfile(userId: string): Promise<Profile | null> {
@@ -115,43 +114,27 @@ export async function updateChallengeSettings(id: string, updates: Partial<Chall
     .eq('id', id)
 }
 
-export async function getMembersWithStats(): Promise<MemberWithStats[]> {
+export async function getMembersWithStats(today: string, yesterday: string): Promise<MemberWithStats[]> {
   const supabase = createClient()
 
-  const [{ data: profiles }, { data: streaks }] = await Promise.all([
-    supabase.from('profiles').select('*').eq('is_active', true),
-    supabase.from('streaks').select('*'),
-  ])
-
-  const activeProfiles = profiles ?? []
-  const datesNeeded = new Set<string>()
-  for (const p of activeProfiles) {
-    datesNeeded.add(getTodayDate(p.timezone))
-    datesNeeded.add(getYesterdayDate(p.timezone))
-  }
-
-  const dateList = Array.from(datesNeeded)
-  const { data: logs } = dateList.length > 0
-    ? await supabase.from('daily_logs').select('*').in('log_date', dateList)
-    : { data: [] as DailyLog[] }
-
-  const logByUserDate = new Map<string, DailyLog>()
-  for (const l of logs ?? []) {
-    logByUserDate.set(`${l.user_id}:${l.log_date}`, l)
-  }
+  const [{ data: profiles }, { data: streaks }, { data: todayLogs }, { data: yesterdayLogs }] =
+    await Promise.all([
+      supabase.from('profiles').select('*').eq('is_active', true),
+      supabase.from('streaks').select('*'),
+      supabase.from('daily_logs').select('*').eq('log_date', today),
+      supabase.from('daily_logs').select('*').eq('log_date', yesterday),
+    ])
 
   const streakMap = new Map((streaks ?? []).map((s: Streak) => [s.user_id, s]))
+  const todayMap = new Map((todayLogs ?? []).map((l: DailyLog) => [l.user_id, l]))
+  const yesterdayMap = new Map((yesterdayLogs ?? []).map((l: DailyLog) => [l.user_id, l]))
 
-  return activeProfiles.map((p: Profile) => {
-    const today = getTodayDate(p.timezone)
-    const yesterday = getYesterdayDate(p.timezone)
-    return {
-      ...p,
-      streak: streakMap.get(p.id) ?? null,
-      today_log: logByUserDate.get(`${p.id}:${today}`) ?? null,
-      yesterday_log: logByUserDate.get(`${p.id}:${yesterday}`) ?? null,
-    }
-  })
+  return (profiles ?? []).map((p: Profile) => ({
+    ...p,
+    streak: streakMap.get(p.id) ?? null,
+    today_log: todayMap.get(p.id) ?? null,
+    yesterday_log: yesterdayMap.get(p.id) ?? null,
+  }))
 }
 
 export async function uploadProfilePicture(userId: string, file: File): Promise<string> {
