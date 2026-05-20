@@ -1,11 +1,11 @@
--- Update challenge start date to May 20 (today = Day 1)
+-- Correct challenge start date to May 16, 2026 (Day 1)
 -- Run in Supabase SQL editor
 update public.challenge_settings
-set start_date = '2026-05-20',
-    end_date   = '2026-08-02',
+set start_date = '2026-05-16',
+    end_date   = '2026-07-29',
     updated_at = now();
 
--- Recalculate streaks for all active members with new start date
+-- Recalculate streaks for all active members with corrected start date
 do $$
 declare u uuid;
 begin
