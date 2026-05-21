@@ -1,7 +1,7 @@
 import { DailyLog } from '@/types'
 
-export const CHALLENGE_START = '2026-05-19'
-export const CHALLENGE_END = '2026-07-02'
+export const CHALLENGE_START = '2026-05-16'
+export const CHALLENGE_END = '2026-07-29'
 export const TOTAL_DAYS = 75
 export const WATER_GOAL_OZ = 64
 export const READING_GOAL_PAGES = 10

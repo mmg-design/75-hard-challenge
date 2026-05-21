@@ -45,7 +45,7 @@ export default function DashboardPage() {
       getChallengeSettings(),
     ])
 
-    const startDate = settingsData?.start_date ?? '2026-05-19'
+    const startDate = settingsData?.start_date ?? '2026-05-16'
 
     const [logsEntries, myLogsData] = await Promise.all([
       Promise.all(
