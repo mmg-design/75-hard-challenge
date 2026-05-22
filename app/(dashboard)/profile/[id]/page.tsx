@@ -111,7 +111,7 @@ export default function MemberProfilePage() {
           {/* ── Right main content ── */}
           <div className="flex-1 min-w-0 space-y-5">
 
-            <ProfileCalendar logs={logs} startDate={startDate} />
+            <ProfileCalendar logs={logs} startDate={startDate} allowEdit={currentProfile.id === memberProfile.id} />
 
             <ContributionGarden
               logs={logs}
