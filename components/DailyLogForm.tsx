@@ -43,7 +43,7 @@ const OUTREACH_ICON_MAP: Record<string, React.ComponentType<{ size?: number; cla
 }
 
 // ── Confetti particle system ──────────────────────────────────────────────────
-interface Particle { id: number; x: number; y: number; vx: number; vy: number; color: string; life: number }
+interface Particle { id: number; x: number; y: number; tx: number; ty: number; rot: number; dur: number; color: string }
 
 function ConfettiLayer({ particles }: { particles: Particle[] }) {
   return (
@@ -51,15 +51,16 @@ function ConfettiLayer({ particles }: { particles: Particle[] }) {
       {particles.map(p => (
         <div
           key={p.id}
-          className="absolute w-2 h-2 rounded-sm"
+          className="confetti-particle"
           style={{
             left: p.x,
             top: p.y,
             background: p.color,
-            opacity: p.life,
-            transform: `rotate(${p.id * 37}deg) scale(${0.5 + p.life})`,
-            transition: 'none',
-          }}
+            '--tx': `${p.tx}px`,
+            '--ty': `${p.ty}px`,
+            '--rot': `${p.rot}deg`,
+            '--dur': `${p.dur}ms`,
+          } as React.CSSProperties}
         />
       ))}
     </div>
@@ -131,23 +132,25 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
     const cx = rect.left + rect.width / 2
     const cy = rect.top + rect.height / 2
-    const newParticles: Particle[] = Array.from({ length: 16 }, (_, i) => {
-      const angle = (i / 16) * Math.PI * 2
-      const speed = 60 + Math.random() * 80
+    const newParticles: Particle[] = Array.from({ length: 18 }, (_, i) => {
+      const angle = (i / 18) * Math.PI * 2 + (Math.random() - 0.5) * 0.4
+      const dist = 70 + Math.random() * 90
+      const dur = 500 + Math.random() * 300
       return {
         id: particleIdRef.current++,
-        x: cx + Math.cos(angle) * speed,
-        y: cy + Math.sin(angle) * speed,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
+        x: cx - 4,
+        y: cy - 4,
+        tx: Math.cos(angle) * dist,
+        ty: Math.sin(angle) * dist + 30,
+        rot: (Math.random() - 0.5) * 540,
+        dur,
         color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-        life: 1,
       }
     })
     setParticles(prev => [...prev, ...newParticles])
     setTimeout(() => {
       setParticles(prev => prev.filter(p => !newParticles.find(n => n.id === p.id)))
-    }, 700)
+    }, 900)
   }
 
   function logOutreach(key: string, delta: number, e?: React.MouseEvent) {

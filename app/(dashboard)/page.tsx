@@ -20,6 +20,7 @@ import Leaderboard from '@/components/Leaderboard'
 import NavBar from '@/components/NavBar'
 import { ToastProvider, useToast } from '@/components/ToastProvider'
 import { detectNewTrackingMilestones, milestoneToastMessage } from '@/lib/milestones'
+import { Dumbbell, Phone, Users, PenLine } from 'lucide-react'
 import type { Profile, DailyLog, ChallengeSettings, MemberWithStats, ChallengeType } from '@/types'
 
 const POLL_MS = 30_000
@@ -42,6 +43,7 @@ function DashboardContent() {
   const [loading, setLoading] = useState(true)
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null)
   const [activeTab, setActiveTab] = useState<ChallengeType>('life')
+  const [tabAnimKey, setTabAnimKey] = useState(0)
   const channelRef = useRef<ReturnType<ReturnType<typeof createClient>['channel']> | null>(null)
   const profileRef = useRef<Profile | null>(null)
   const logSnapshotRef = useRef<Map<string, DailyLog | null>>(new Map())
@@ -141,7 +143,7 @@ function DashboardContent() {
 
   if (loading || !profile || !settings) {
     return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--color-bg)' }}>
         <div className="text-gray-400 text-sm">Loading…</div>
       </div>
     )
@@ -167,54 +169,55 @@ function DashboardContent() {
   const isLife = activeTab === 'life'
 
   return (
-    <div className="min-h-screen bg-gray-950">
+    <div className="min-h-screen" style={{ background: 'var(--color-bg)' }}>
       <NavBar profile={profile} />
 
       <main className="max-w-4xl mx-auto px-4 py-6 space-y-6">
 
         {/* ── Challenge Tab Switcher ─────────────────────────────────────── */}
-        <div className="bg-gray-900 rounded-2xl p-1.5 flex gap-1.5">
+        <div className="bg-white rounded-2xl p-1.5 flex gap-1.5 border border-gray-200" style={{ boxShadow: 'var(--shadow-subtle)' }}>
           <button
-            onClick={() => setActiveTab('life')}
+            onClick={() => { setActiveTab('life'); setTabAnimKey(k => k + 1) }}
             className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
               isLife
-                ? 'bg-teal-600 text-white shadow-lg shadow-teal-900/50'
-                : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800'
+                ? 'bg-teal-500 text-white'
+                : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
             }`}
           >
-            <span>💪</span>
+            <Dumbbell className="w-4 h-4" />
             <span>Life Challenge</span>
           </button>
           <button
-            onClick={() => setActiveTab('business')}
+            onClick={() => { setActiveTab('business'); setTabAnimKey(k => k + 1) }}
             className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
               !isLife
-                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/50'
-                : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800'
+                ? 'bg-indigo-500 text-white'
+                : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
             }`}
           >
-            <span>📞</span>
+            <Phone className="w-4 h-4" />
             <span>Business Challenge</span>
           </button>
         </div>
 
+        {/* ── Animated tab content ──────────────────────────────────────── */}
+        <div key={tabAnimKey} className="tab-animate-enter space-y-6">
+
         {/* ── Challenge Header ──────────────────────────────────────────── */}
-        <div className={`rounded-2xl border p-5 ${
-          isLife
-            ? 'bg-gradient-to-br from-gray-900 to-teal-950 border-teal-900/50'
-            : 'bg-gradient-to-br from-gray-900 to-indigo-950 border-indigo-900/50'
-        }`}>
+        <div className={`bg-white rounded-2xl border p-5 ${
+          isLife ? 'border-teal-200' : 'border-indigo-200'
+        }`} style={{ boxShadow: 'var(--shadow-card)' }}>
           <div className="flex items-start justify-between">
             <div>
-              <h1 className="text-xl font-bold text-white">
+              <h1 className="text-2xl" style={{ fontFamily: 'var(--font-headline)', color: 'var(--color-text)' }}>
                 {isLife ? '75 Hard — Life' : '75 Hard — Business'}
               </h1>
-              <p className="text-sm text-gray-400 mt-0.5">
+              <p className="text-sm text-gray-500 mt-1">
                 {isLife
                   ? 'Diet · Workout · Water · Reading · Progress photo'
                   : 'Rule of 100: 100 outreaches every single day'}
               </p>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-gray-400 mt-1">
                 {started
                   ? `Started ${new Date(startDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} · ${daysLeft} days remaining`
                   : `Starts ${new Date(startDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} · ${daysUntilStart} day${daysUntilStart !== 1 ? 's' : ''} to go`}
@@ -223,62 +226,65 @@ function DashboardContent() {
             <div className="text-right">
               {started ? (
                 <>
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-0.5">Day</p>
-                  <p className={`text-3xl font-bold leading-none ${isLife ? 'text-teal-400' : 'text-indigo-400'}`}>{dayNumber}</p>
-                  <p className="text-xs text-gray-500 mt-0.5">of 75</p>
+                  <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-0.5">Day</p>
+                  <p className={`text-3xl font-bold leading-none ${isLife ? 'text-teal-500' : 'text-indigo-500'}`} style={{ fontFamily: 'var(--font-headline)' }}>{dayNumber}</p>
+                  <p className="text-xs text-gray-400 mt-0.5">of 75</p>
                 </>
               ) : (
                 <>
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-0.5">Starts in</p>
-                  <p className={`text-3xl font-bold leading-none ${isLife ? 'text-teal-400' : 'text-indigo-400'}`}>{daysUntilStart}</p>
-                  <p className="text-xs text-gray-500 mt-0.5">days</p>
+                  <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-0.5">Starts in</p>
+                  <p className={`text-3xl font-bold leading-none ${isLife ? 'text-teal-500' : 'text-indigo-500'}`} style={{ fontFamily: 'var(--font-headline)' }}>{daysUntilStart}</p>
+                  <p className="text-xs text-gray-400 mt-0.5">days</p>
                 </>
               )}
             </div>
           </div>
 
           <div className="mt-4 flex items-center gap-4 text-sm flex-wrap">
-            <div className="flex items-center gap-1.5 text-gray-400">
-              <span>👥</span>
-              <span className="font-medium text-gray-300">{activeCount}</span>
+            <div className="flex items-center gap-1.5 text-gray-500">
+              <Users className="w-4 h-4 text-gray-400" />
+              <span className="font-medium text-gray-700">{activeCount}</span>
               <span>members active</span>
             </div>
             {lastSyncedAt && (
-              <span className="text-xs text-gray-600">
+              <span className="text-xs text-gray-400">
                 Updated {lastSyncedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
               </span>
             )}
             {!hasLoggedToday && (
               <button
                 onClick={() => { window.location.href = `/log-progress?track=${activeTab}` }}
-                className={`ml-auto text-white text-sm font-semibold rounded-lg px-4 py-2 transition-colors ${
-                  isLife ? 'bg-teal-600 hover:bg-teal-500' : 'bg-indigo-600 hover:bg-indigo-500'
+                className={`ml-auto text-white text-sm font-semibold rounded-lg px-4 py-2 transition-colors flex items-center gap-2 ${
+                  isLife ? 'bg-teal-500 hover:bg-teal-600' : 'bg-indigo-500 hover:bg-indigo-600'
                 }`}
               >
-                Log Today ✍️
+                <PenLine className="w-4 h-4" />
+                Log today
               </button>
             )}
             {hasLoggedToday && !hasCompletedToday && (
               <button
                 onClick={() => { window.location.href = `/log-progress?track=${activeTab}` }}
-                className="ml-auto text-amber-400 text-sm font-medium hover:underline"
+                className={`ml-auto text-sm font-medium hover:underline ${isLife ? 'text-teal-600' : 'text-indigo-600'}`}
               >
                 Continue today&apos;s log →
               </button>
             )}
             {hasCompletedToday && (
-              <span className={`ml-auto text-sm font-medium ${isLife ? 'text-teal-400' : 'text-indigo-400'}`}>✅ Day complete!</span>
+              <span className={`ml-auto text-sm font-medium ${isLife ? 'text-teal-600' : 'text-indigo-600'}`}>
+                Day complete
+              </span>
             )}
           </div>
 
           <div className="mt-4">
-            <div className="h-2 bg-gray-800 rounded-full overflow-hidden">
+            <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all ${isLife ? 'bg-teal-500' : 'bg-indigo-500'}`}
                 style={{ width: `${Math.round((dayNumber / 75) * 100)}%` }}
               />
             </div>
-            <div className="flex justify-between text-xs text-gray-600 mt-1">
+            <div className="flex justify-between text-xs text-gray-400 mt-1">
               <span>Day 1</span>
               <span>Day 75</span>
             </div>
@@ -288,10 +294,10 @@ function DashboardContent() {
         {/* ── Members ──────────────────────────────────────────────────── */}
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <h2 className="text-lg font-bold text-white">Members</h2>
-            <span className="flex items-center gap-1 text-xs text-teal-500 font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse inline-block" />
-              Live · refreshes every 30s
+            <h2 className="text-lg font-semibold text-gray-900">Members</h2>
+            <span className="flex items-center gap-1 text-xs text-gray-400 font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse inline-block" />
+              Live
             </span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -303,6 +309,8 @@ function DashboardContent() {
                 recentLogs={memberLogsMap.get(member.id) ?? []}
                 startDate={startDate}
                 challengeType={activeTab}
+                currentUserId={profile.id}
+                onLogUpdated={() => refreshData(true, activeTab)}
               />
             ))}
           </div>
@@ -310,7 +318,7 @@ function DashboardContent() {
 
         {/* ── My Activity ──────────────────────────────────────────────── */}
         <div>
-          <h2 className="text-lg font-bold text-white mb-3">My Activity</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-3">My Activity</h2>
           <ContributionGarden
             logs={myLogs}
             startDate={startDate}
@@ -323,19 +331,24 @@ function DashboardContent() {
 
         {/* ── Leaderboard ──────────────────────────────────────────────── */}
         <div>
-          <h2 className="text-lg font-bold text-white mb-3">Leaderboard</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-3">Leaderboard</h2>
           <Leaderboard members={members} challengeType={activeTab} />
+        </div>
+
         </div>
       </main>
 
       <Link
         href="/sign"
-        className="fixed bottom-5 right-5 z-40 flex items-center gap-3 bg-gray-900 border border-gray-700 shadow-lg rounded-2xl pl-3 pr-4 py-3 hover:shadow-xl hover:border-gray-500 transition-all"
+        className="fixed bottom-5 right-5 z-40 flex items-center gap-3 bg-white border border-gray-200 rounded-2xl pl-3 pr-4 py-3 hover:shadow-md hover:border-gray-300 transition-all"
+        style={{ boxShadow: 'var(--shadow-card)' }}
       >
-        <span className="text-2xl leading-none">📄</span>
+        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isLife ? 'bg-teal-100' : 'bg-indigo-100'}`}>
+          <PenLine className={`w-4 h-4 ${isLife ? 'text-teal-600' : 'text-indigo-600'}`} />
+        </div>
         <div>
-          <p className="text-xs text-gray-500 leading-none mb-0.5">Mastermind</p>
-          <p className="text-sm font-semibold text-white leading-none">Your Commitment</p>
+          <p className="text-xs text-gray-400 leading-none mb-0.5">Mastermind</p>
+          <p className="text-sm font-semibold text-gray-900 leading-none">Your Commitment</p>
         </div>
       </Link>
     </div>
