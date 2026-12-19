@@ -39,14 +39,15 @@ export async function getAllProfiles(): Promise<Profile[]> {
   return data ?? []
 }
 
-export async function getDailyLog(userId: string, date: string): Promise<DailyLog | null> {
+export async function getDailyLog(userId: string, date: string, challengeType?: string): Promise<DailyLog | null> {
   const supabase = createClient()
-  const { data, error } = await supabase
+  let query = supabase
     .from('daily_logs')
     .select('*')
     .eq('user_id', userId)
     .eq('log_date', date)
-    .maybeSingle()
+  if (challengeType) query = query.eq('challenge_type', challengeType)
+  const { data, error } = await query.maybeSingle()
   if (error) return null
   return data
 }
