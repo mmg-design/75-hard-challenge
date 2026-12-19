@@ -9,6 +9,22 @@ export const READING_GOAL_PAGES = 10
 export const READING_LESSON_MAX_CHARS = 500
 export const OUTREACH_GOAL = 100
 
+export const OUTREACH_TYPES = [
+  { key: 'email',      label: 'Email',       points: 1  },
+  { key: 'cold_call',  label: 'Cold Call',   points: 1  },
+  { key: 'video_dm',   label: 'Video DM',    points: 1  },
+  { key: 'meeting',    label: 'Meeting',     points: 10 },
+  { key: 'li_connect', label: 'LI Connect',  points: 1  },
+  { key: 'text_dm',    label: 'Text/DM',     points: 1  },
+  { key: 'referral',   label: 'Referral',    points: 1  },
+] as const
+
+export type OutreachTypeKey = typeof OUTREACH_TYPES[number]['key']
+
+export function calcOutreachCount(details: Partial<Record<string, number>>): number {
+  return OUTREACH_TYPES.reduce((sum, t) => sum + (details[t.key] ?? 0) * t.points, 0)
+}
+
 export function getTodayDate(timezone = 'America/Denver'): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: timezone })
 }

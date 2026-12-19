@@ -41,7 +41,7 @@ export default function LogProgressPage() {
 
   if (loading || !profile) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--color-bg)' }}>
         <div className="text-gray-400 text-sm">Loading…</div>
       </div>
     )
@@ -50,24 +50,23 @@ export default function LogProgressPage() {
   const isBusiness = challengeType === 'business'
 
   return (
-    <div className="min-h-screen bg-gray-950">
+    <div className="min-h-screen" style={{ background: 'var(--color-bg)' }}>
       <NavBar profile={profile} />
       <main className="max-w-lg mx-auto px-4 py-6">
         <div className="mb-6">
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-lg">{isBusiness ? '📞' : '💪'}</span>
             <span className={`text-xs font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full ${
-              isBusiness ? 'bg-indigo-900/50 text-indigo-300' : 'bg-teal-900/50 text-teal-300'
+              isBusiness ? 'bg-indigo-100 text-indigo-700' : 'bg-teal-100 text-teal-700'
             }`}>
               {isBusiness ? 'Business Track' : 'Life Track'}
             </span>
           </div>
-          <h1 className="text-2xl font-bold text-white">Daily Log</h1>
+          <h1 className="text-2xl text-gray-900" style={{ fontFamily: 'var(--font-headline)' }}>Daily Log</h1>
           <p className="text-sm text-gray-500 mt-0.5">
             {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
           </p>
           {existingLog && hasLoggedActivity(existingLog) && (
-            <div className="mt-2 text-xs bg-amber-900/30 border border-amber-700/50 text-amber-400 rounded-lg px-3 py-1.5 inline-block">
+            <div className="mt-2 text-xs bg-amber-50 border border-amber-200 text-amber-700 rounded-lg px-3 py-1.5 inline-block">
               You already have progress saved for today — updating your entry
             </div>
           )}
