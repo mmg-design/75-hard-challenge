@@ -103,6 +103,7 @@ export default function AdminPage() {
     const { error } = await upsertDailyLog({
       user_id: manualUserId,
       log_date: manualDate,
+      challenge_type: 'life',
       diet_complete: manualDiet,
       outdoor_workout_complete: manualOutdoor,
       indoor_workout_complete: manualIndoor,
@@ -110,6 +111,7 @@ export default function AdminPage() {
       pages_read: manualPages,
       reading_lesson: null,
       progress_picture_url: null,
+      outreach_count: 0,
     })
     if (!error) {
       const member = members.find(m => m.id === manualUserId)

@@ -1,3 +1,5 @@
+export type ChallengeType = 'life' | 'business'
+
 export interface Profile {
   id: string
   email: string
@@ -17,6 +19,7 @@ export interface DailyLog {
   id: string
   user_id: string
   log_date: string
+  challenge_type: ChallengeType
   diet_complete: boolean
   outdoor_workout_complete: boolean
   indoor_workout_complete: boolean
@@ -24,6 +27,7 @@ export interface DailyLog {
   pages_read: number
   reading_lesson: string | null
   progress_picture_url: string | null
+  outreach_count: number
   created_at: string
   updated_at: string
 }
@@ -71,24 +75,28 @@ export type MetricCompletion = {
   picture: boolean
 }
 
-export function isFullyComplete(log: DailyLog | null): boolean {
+export function isFullyComplete(log: DailyLog | null, challengeType: ChallengeType = 'life'): boolean {
   if (!log) return false
+  if (challengeType === 'business') {
+    return log.outreach_count >= 100
+  }
   return (
     log.diet_complete &&
     log.outdoor_workout_complete &&
-    log.indoor_workout_complete &&
     log.water_oz >= 64 &&
     log.pages_read >= 10 &&
     log.progress_picture_url !== null
   )
 }
 
-export function countCompletedMetrics(log: DailyLog | null): number {
+export function countCompletedMetrics(log: DailyLog | null, challengeType: ChallengeType = 'life'): number {
   if (!log) return 0
+  if (challengeType === 'business') {
+    return log.outreach_count >= 100 ? 1 : 0
+  }
   let count = 0
   if (log.diet_complete) count++
   if (log.outdoor_workout_complete) count++
-  if (log.indoor_workout_complete) count++
   if (log.water_oz >= 64) count++
   if (log.pages_read >= 10) count++
   return count

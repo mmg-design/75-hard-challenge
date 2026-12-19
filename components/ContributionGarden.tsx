@@ -1,6 +1,6 @@
 'use client'
 
-import type { DailyLog } from '@/types'
+import type { DailyLog, ChallengeType } from '@/types'
 import { isLogComplete, countMetrics, formatDate, getDatesBetween, hasLoggedActivity } from '@/lib/utils'
 
 interface Props {
@@ -9,9 +9,11 @@ interface Props {
   userId: string
   userName: string
   userPicUrl?: string | null
+  challengeType?: ChallengeType
 }
 
-export default function ContributionGarden({ logs, startDate, userName, userPicUrl }: Props) {
+export default function ContributionGarden({ logs, startDate, userName, userPicUrl, challengeType = 'life' }: Props) {
+  const isBusiness = challengeType === 'business'
   const today = new Date().toLocaleDateString('en-CA')
   const logMap = new Map(
     logs.filter(l => hasLoggedActivity(l)).map(l => [l.log_date, l])
@@ -22,26 +24,28 @@ export default function ContributionGarden({ logs, startDate, userName, userPicU
 
   if (challengeDates.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-200 p-4">
+      <div className="bg-gray-900 rounded-2xl border border-gray-800 p-4">
         <div className="flex items-center justify-between mb-1">
-          <h3 className="text-sm font-semibold text-gray-700">{userName}&apos;s Activity</h3>
+          <h3 className="text-sm font-semibold text-gray-300">{userName}&apos;s Activity</h3>
         </div>
-        <p className="text-sm text-gray-400">Challenge begins {formatDate(startDate)}</p>
+        <p className="text-sm text-gray-500">Challenge begins {formatDate(startDate)}</p>
       </div>
     )
   }
 
+  const completeColor = isBusiness ? 'bg-indigo-600' : 'bg-teal-500'
+
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 p-4">
+    <div className="bg-gray-900 rounded-2xl border border-gray-800 p-4">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-semibold text-gray-700">{userName}&apos;s Activity</h3>
+        <h3 className="text-sm font-semibold text-gray-300">{userName}&apos;s Activity</h3>
         <div className="flex items-center gap-3">
           {[
-            { label: 'Complete', color: 'bg-teal-500' },
-            { label: 'Partial', color: 'bg-amber-300' },
-            { label: 'No log', color: 'bg-gray-200' },
+            { label: 'Complete', color: isBusiness ? 'bg-indigo-600' : 'bg-teal-500' },
+            { label: 'Partial', color: 'bg-amber-500' },
+            { label: 'No log', color: 'bg-gray-700' },
           ].map(item => (
-            <span key={item.label} className="flex items-center gap-1 text-xs text-gray-400">
+            <span key={item.label} className="flex items-center gap-1 text-xs text-gray-500">
               <span className={`inline-block w-3 h-3 rounded-full ${item.color}`} />
               {item.label}
             </span>
@@ -52,20 +56,20 @@ export default function ContributionGarden({ logs, startDate, userName, userPicU
       <div className="flex flex-wrap gap-2">
         {challengeDates.map(date => {
           const log = logMap.get(date) ?? null
-          const complete = isLogComplete(log)
-          const metrics = countMetrics(log)
+          const complete = isLogComplete(log, challengeType)
+          const metrics = countMetrics(log, challengeType)
 
           let cellClass: string
           if (!log) {
-            cellClass = 'bg-gray-100 text-gray-300 border border-gray-200'
+            cellClass = 'bg-gray-800 text-gray-600 border border-gray-700'
           } else if (complete) {
-            cellClass = 'bg-teal-500 text-white'
+            cellClass = isBusiness ? 'bg-indigo-600 text-white' : 'bg-teal-600 text-white'
           } else if (metrics >= 3) {
-            cellClass = 'bg-teal-200 text-teal-800'
+            cellClass = isBusiness ? 'bg-indigo-900/60 text-indigo-300' : 'bg-teal-900/60 text-teal-300'
           } else if (metrics >= 1) {
-            cellClass = 'bg-amber-200 text-amber-800'
+            cellClass = 'bg-amber-900/50 text-amber-400'
           } else {
-            cellClass = 'bg-amber-100 text-amber-700'
+            cellClass = 'bg-amber-900/30 text-amber-600'
           }
 
           const day = new Date(date + 'T00:00:00').getDate()
@@ -75,7 +79,7 @@ export default function ContributionGarden({ logs, startDate, userName, userPicU
               key={date}
               className="flex flex-col items-center gap-0.5"
               title={log
-                ? `${formatDate(date)}: ${metrics}/5 metrics${complete ? ' — day complete' : ''}`
+                ? `${formatDate(date)}: ${metrics}/${isBusiness ? 1 : 5}${complete ? ' — day complete' : ''}`
                 : `${formatDate(date)}: Not logged`}
             >
               <div

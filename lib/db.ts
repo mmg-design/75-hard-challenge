@@ -1,6 +1,6 @@
 import { createClient } from './supabase'
 import { getTodayDate, getYesterdayDate } from './utils'
-import type { DailyLog, Profile, Streak, ChallengeSettings, MemberWithStats } from '@/types'
+import type { DailyLog, Profile, Streak, ChallengeSettings, MemberWithStats, ChallengeType } from '@/types'
 
 export async function getProfile(userId: string): Promise<Profile | null> {
   const supabase = createClient()
@@ -55,15 +55,34 @@ export async function upsertDailyLog(log: Omit<DailyLog, 'id' | 'created_at' | '
   const supabase = createClient()
   const payload = {
     ...log,
+    challenge_type: log.challenge_type ?? 'life',
+    outreach_count: log.outreach_count ?? 0,
     progress_picture_url: log.progress_picture_url?.trim() || null,
     updated_at: new Date().toISOString(),
   }
   const { data, error } = await supabase
     .from('daily_logs')
-    .upsert(payload, { onConflict: 'user_id,log_date' })
+    .upsert(payload, { onConflict: 'user_id,log_date,challenge_type' })
     .select()
     .single()
   return { data, error }
+}
+
+export async function getUserLogsByType(
+  userId: string,
+  challengeType: ChallengeType,
+  startDate?: string
+): Promise<DailyLog[]> {
+  const supabase = createClient()
+  let query = supabase
+    .from('daily_logs')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('challenge_type', challengeType)
+    .order('log_date', { ascending: false })
+  if (startDate) query = query.gte('log_date', startDate)
+  const { data } = await query
+  return data ?? []
 }
 
 export async function getUserLogs(userId: string, startDate?: string): Promise<DailyLog[]> {
@@ -115,7 +134,7 @@ export async function updateChallengeSettings(id: string, updates: Partial<Chall
     .eq('id', id)
 }
 
-export async function getMembersWithStats(): Promise<MemberWithStats[]> {
+export async function getMembersWithStats(challengeType: ChallengeType = 'life'): Promise<MemberWithStats[]> {
   const supabase = createClient()
 
   const [{ data: profiles }, { data: streaks }] = await Promise.all([
@@ -132,7 +151,11 @@ export async function getMembersWithStats(): Promise<MemberWithStats[]> {
 
   const dateList = Array.from(datesNeeded)
   const { data: logs } = dateList.length > 0
-    ? await supabase.from('daily_logs').select('*').in('log_date', dateList)
+    ? await supabase
+        .from('daily_logs')
+        .select('*')
+        .in('log_date', dateList)
+        .eq('challenge_type', challengeType)
     : { data: [] as DailyLog[] }
 
   const logByUserDate = new Map<string, DailyLog>()

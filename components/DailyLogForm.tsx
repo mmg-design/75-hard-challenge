@@ -11,15 +11,17 @@ import {
   READING_GOAL_PAGES,
   READING_LESSON_MAX_CHARS,
   hasReadingLesson,
+  OUTREACH_GOAL,
 } from '@/lib/utils'
 import { detectNewTrackingMilestones, notifyMilestones } from '@/lib/milestones'
-import type { DailyLog } from '@/types'
+import type { DailyLog, ChallengeType } from '@/types'
 
 interface Props {
   userId: string
   today?: string
   existingLog: DailyLog | null
   dietGuidelines?: string | null
+  challengeType?: ChallengeType
   onSuccess?: () => void
 }
 
@@ -29,9 +31,9 @@ function parsePagesInput(raw: string): number {
   return Number.isFinite(n) ? Math.max(0, n) : 0
 }
 
-export default function DailyLogForm({ userId, today: todayProp, existingLog, dietGuidelines: initialGuidelines, onSuccess }: Props) {
+export default function DailyLogForm({ userId, today: todayProp, existingLog, dietGuidelines: initialGuidelines, challengeType = 'life', onSuccess }: Props) {
   const today = todayProp ?? getTodayDate()
-  const draftKey = `75hard-draft-${userId}-${today}`
+  const draftKey = `75hard-draft-${userId}-${today}-${challengeType}`
 
   function loadDraft() {
     try {
@@ -40,11 +42,11 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
       return JSON.parse(raw) as {
         diet: boolean
         outdoor: boolean
-        indoor: boolean
         water: number
         pages: string
         lesson: string
         picUrl: string | null
+        outreachCount: number
       }
     } catch { return null }
   }
@@ -54,12 +56,9 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
 
   const [diet, setDiet] = useState(existingLog?.diet_complete ?? draft?.diet ?? false)
   const [outdoor, setOutdoor] = useState(existingLog?.outdoor_workout_complete ?? draft?.outdoor ?? false)
-  const [indoor, setIndoor] = useState(existingLog?.indoor_workout_complete ?? draft?.indoor ?? false)
   const [water, setWater] = useState(existingLog?.water_oz ?? draft?.water ?? 0)
   const [pagesInput, setPagesInput] = useState(
-    existingLog?.pages_read
-      ? String(existingLog.pages_read)
-      : draft?.pages ?? ''
+    existingLog?.pages_read ? String(existingLog.pages_read) : draft?.pages ?? ''
   )
   const pages = parsePagesInput(pagesInput)
   const [lessonDraft, setLessonDraft] = useState(existingLog?.reading_lesson ?? draft?.lesson ?? '')
@@ -73,17 +72,25 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
   const [error, setError] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
 
+  // Business track: outreach count
+  const [outreachInput, setOutreachInput] = useState(
+    String(existingLog?.outreach_count ?? draft?.outreachCount ?? 0)
+  )
+  const outreachCount = parseInt(outreachInput, 10) || 0
+
   const buildPayload = useCallback((): Omit<DailyLog, 'id' | 'created_at' | 'updated_at'> => ({
     user_id: userId,
     log_date: today,
+    challenge_type: challengeType,
     diet_complete: diet,
     outdoor_workout_complete: outdoor,
-    indoor_workout_complete: indoor,
+    indoor_workout_complete: false,
     water_oz: water,
     pages_read: pages,
     reading_lesson: lessonSaved ? lessonDraft.trim() || null : null,
     progress_picture_url: picUrl,
-  }), [userId, today, diet, outdoor, indoor, water, pages, lessonSaved, lessonDraft, picUrl])
+    outreach_count: outreachCount,
+  }), [userId, today, challengeType, diet, outdoor, water, pages, lessonSaved, lessonDraft, picUrl, outreachCount])
 
   const persistLog = useCallback(async (notify = true) => {
     const payload = buildPayload()
@@ -107,10 +114,10 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     if (existingLog) return
     try {
       localStorage.setItem(draftKey, JSON.stringify({
-        diet, outdoor, indoor, water, pages: pagesInput, lesson: lessonDraft, picUrl,
+        diet, outdoor, water, pages: pagesInput, lesson: lessonDraft, picUrl, outreachCount,
       }))
     } catch {}
-  }, [diet, outdoor, indoor, water, pagesInput, lessonDraft, picUrl, existingLog, draftKey])
+  }, [diet, outdoor, water, pagesInput, lessonDraft, picUrl, outreachCount, existingLog, draftKey])
 
   useEffect(() => {
     if (submitting || success) return
@@ -120,7 +127,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
       })
     }, 800)
     return () => clearTimeout(timer)
-  }, [diet, outdoor, indoor, water, pages, lessonSaved, picUrl, submitting, success, persistLog])
+  }, [diet, outdoor, water, pages, lessonSaved, picUrl, outreachCount, submitting, success, persistLog])
 
   const [guidelines, setGuidelines] = useState(initialGuidelines ?? '')
   const [editingDiet, setEditingDiet] = useState(!initialGuidelines)
@@ -148,10 +155,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     setSavingLesson(true)
     setError('')
     setLessonSaved(true)
-    const payload = {
-      ...buildPayload(),
-      reading_lesson: trimmed,
-    }
+    const payload = { ...buildPayload(), reading_lesson: trimmed }
     const prev = prevLogRef.current
     const { data, error: saveError } = await upsertDailyLog(payload)
     setSavingLesson(false)
@@ -167,18 +171,20 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     id: existingLog?.id ?? '',
     user_id: userId,
     log_date: today,
+    challenge_type: challengeType,
     created_at: '',
     updated_at: '',
     diet_complete: diet,
     outdoor_workout_complete: outdoor,
-    indoor_workout_complete: indoor,
+    indoor_workout_complete: false,
     water_oz: water,
     pages_read: pages,
     reading_lesson: lessonSaved ? lessonDraft.trim() : null,
     progress_picture_url: picUrl,
+    outreach_count: outreachCount,
   }
 
-  const isComplete = isLogComplete(logSnapshot)
+  const isComplete = isLogComplete(logSnapshot, challengeType)
   const canSubmit = !uploading && !submitting
   const showLesson = pages >= READING_GOAL_PAGES
   const lessonCanSave = lessonDraft.trim().length > 0
@@ -186,14 +192,8 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Photo must be under 5MB')
-      return
-    }
-    if (!['image/jpeg', 'image/png'].includes(file.type)) {
-      setError('Only JPG and PNG files are allowed')
-      return
-    }
+    if (file.size > 5 * 1024 * 1024) { setError('Photo must be under 5MB'); return }
+    if (!['image/jpeg', 'image/png'].includes(file.type)) { setError('Only JPG and PNG files are allowed'); return }
     setError('')
     setPicPreview(URL.createObjectURL(file))
     setUploading(true)
@@ -214,14 +214,12 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     if (!canSubmit) return
     setSubmitting(true)
     setError('')
-
     const { error: submitError } = await persistLog(true)
     if (submitError) {
       setError('Failed to save your log. Please try again.')
       setSubmitting(false)
       return
     }
-
     try { localStorage.removeItem(draftKey) } catch {}
     setSuccess(true)
     setSubmitting(false)
@@ -236,7 +234,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
         <p className="text-gray-500 text-sm max-w-xs">
           Great work! Check the dashboard to see how the group is doing.
         </p>
-        {isLogComplete(logSnapshot) && (
+        {isComplete && (
           <div className="mt-4 inline-flex items-center gap-2 bg-teal-50 text-teal-700 rounded-full px-4 py-2 text-sm font-semibold">
             <span>✅</span> All requirements complete!
           </div>
@@ -245,15 +243,77 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     )
   }
 
+  // ── Business track form ──────────────────────────────────────────────────────
+  if (challengeType === 'business') {
+    const pct = Math.min(100, Math.round((outreachCount / OUTREACH_GOAL) * 100))
+    return (
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">{error}</div>
+        )}
+
+        <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
+          <div className="flex items-start gap-3">
+            <div className="text-3xl">📞</div>
+            <div>
+              <p className="font-semibold text-gray-900">Rule of 100 Outreaches</p>
+              <p className="text-xs text-gray-500 mt-0.5">Make 100 genuine business outreaches today</p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex justify-between items-baseline">
+              <label className="text-sm font-medium text-gray-700">Today&apos;s outreach count</label>
+              <span className={`text-sm font-bold ${outreachCount >= OUTREACH_GOAL ? 'text-teal-600' : 'text-gray-500'}`}>
+                {outreachCount} / {OUTREACH_GOAL}
+                {outreachCount >= OUTREACH_GOAL ? ' ✓' : ''}
+              </span>
+            </div>
+            <input
+              type="number"
+              min={0}
+              max={200}
+              inputMode="numeric"
+              value={outreachInput}
+              onChange={e => setOutreachInput(e.target.value)}
+              className="w-full border border-gray-300 rounded-lg px-3 py-3 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 text-center"
+              placeholder="0"
+            />
+            <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all ${outreachCount >= OUTREACH_GOAL ? 'bg-teal-500' : 'bg-indigo-400'}`}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+            <div className="flex justify-between text-xs text-gray-400">
+              <span>0</span>
+              <span className={outreachCount >= OUTREACH_GOAL ? 'text-teal-600 font-semibold' : ''}>{OUTREACH_GOAL} goal</span>
+              <span>200</span>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={!canSubmit}
+          className={`w-full font-semibold rounded-xl py-4 text-base text-white disabled:opacity-40 ${
+            isComplete ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-500 hover:bg-gray-600'
+          }`}
+        >
+          {submitting ? 'Saving…' : isComplete ? "Log Today's Outreach ✓" : 'Log Partial Progress'}
+        </button>
+      </form>
+    )
+  }
+
+  // ── Life track form ──────────────────────────────────────────────────────────
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">
-          {error}
-        </div>
+        <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">{error}</div>
       )}
 
-      {/* Diet — unchanged structure */}
+      {/* Diet */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         {editingDiet ? (
           <div className="px-4 pt-3 pb-3 bg-teal-50 border-b border-teal-100 space-y-2">
@@ -302,33 +362,28 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
         </label>
       </div>
 
+      {/* Workout (single) */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         <div className="px-4 py-3 border-b border-gray-100">
-          <p className="font-medium text-gray-900 text-sm">Workouts</p>
-          <p className="text-xs text-gray-400">Both are required</p>
+          <p className="font-medium text-gray-900 text-sm">Workout</p>
+          <p className="text-xs text-gray-400">One outdoor 45-minute workout required</p>
         </div>
-        <label className="flex items-center gap-3 px-4 py-3 cursor-pointer border-b border-gray-100">
+        <label className="flex items-center gap-3 px-4 py-3 cursor-pointer">
           <input type="checkbox" checked={outdoor} onChange={e => setOutdoor(e.target.checked)} className="w-5 h-5 rounded accent-teal-600" />
           <p className="font-medium text-gray-800 text-sm">Outdoor 45-minute workout</p>
           {outdoor && <span className="ml-auto text-teal-600">✓</span>}
         </label>
-        <label className="flex items-center gap-3 px-4 py-3 cursor-pointer">
-          <input type="checkbox" checked={indoor} onChange={e => setIndoor(e.target.checked)} className="w-5 h-5 rounded accent-teal-600" />
-          <p className="font-medium text-gray-800 text-sm">Indoor 45-minute workout</p>
-          {indoor && <span className="ml-auto text-teal-600">✓</span>}
-        </label>
       </div>
 
+      {/* Water */}
       <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
         <div className="flex justify-between items-baseline">
           <p className="font-medium text-gray-900 text-sm">Water Intake</p>
           <p className={`text-sm font-semibold ${water >= WATER_GOAL_OZ ? 'text-teal-600' : 'text-gray-500'}`}>
             {water} oz
-            {water >= WATER_GOAL_OZ ? (
-              <span className="text-teal-600"> · goal met ✓</span>
-            ) : (
-              <span> / {WATER_GOAL_OZ} oz goal</span>
-            )}
+            {water >= WATER_GOAL_OZ
+              ? <span className="text-teal-600"> · goal met ✓</span>
+              : <span> / {WATER_GOAL_OZ} oz goal</span>}
           </p>
         </div>
         <input
@@ -347,6 +402,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
         </div>
       </div>
 
+      {/* Reading */}
       <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
         <div className="flex justify-between items-baseline">
           <p className="font-medium text-gray-900 text-sm">Pages Read</p>
@@ -361,9 +417,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
           value={pagesInput}
           onChange={e => {
             setPagesInput(e.target.value)
-            if (parsePagesInput(e.target.value) < READING_GOAL_PAGES) {
-              setLessonSaved(false)
-            }
+            if (parsePagesInput(e.target.value) < READING_GOAL_PAGES) setLessonSaved(false)
           }}
           className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
           placeholder="How many pages did you read?"
@@ -373,7 +427,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
         {showLesson && (
           <div className="pt-2 border-t border-gray-100 space-y-2">
             <p className="text-sm font-medium text-gray-900">What did you learn from today&apos;s reading?</p>
-            <p className="text-xs text-gray-400">A small insight from today&apos;s reading (optional · visible on your profile only)</p>
+            <p className="text-xs text-gray-400">A small insight (optional · visible on your profile only)</p>
             <textarea
               value={lessonDraft}
               onChange={e => { setLessonDraft(e.target.value); setLessonSaved(false) }}
@@ -397,6 +451,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
         )}
       </div>
 
+      {/* Progress picture */}
       <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
         <div>
           <p className="font-medium text-gray-900 text-sm">Progress Picture</p>
@@ -433,7 +488,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
           isComplete ? 'bg-teal-600 hover:bg-teal-700' : 'bg-red-500 hover:bg-red-600'
         }`}
       >
-        {submitting ? 'Saving…' : uploading ? 'Uploading photo…' : isComplete ? "Log Today's Progress" : 'Log Partial Progress'}
+        {submitting ? 'Saving…' : uploading ? 'Uploading photo…' : isComplete ? "Log Today's Progress ✓" : 'Log Partial Progress'}
       </button>
     </form>
   )

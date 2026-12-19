@@ -1,16 +1,19 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { getDailyLog, getProfile } from '@/lib/db'
 import { getTodayDate, hasLoggedActivity } from '@/lib/utils'
 import DailyLogForm from '@/components/DailyLogForm'
 import NavBar from '@/components/NavBar'
-import type { Profile, DailyLog } from '@/types'
+import type { Profile, DailyLog, ChallengeType } from '@/types'
 
 export default function LogProgressPage() {
-  const router = useRouter()
+  const searchParams = useSearchParams()
+  const trackParam = searchParams.get('track')
+  const challengeType: ChallengeType = trackParam === 'business' ? 'business' : 'life'
+
   const [profile, setProfile] = useState<Profile | null>(null)
   const [existingLog, setExistingLog] = useState<DailyLog | null>(null)
   const [today, setToday] = useState('')
@@ -38,23 +41,33 @@ export default function LogProgressPage() {
 
   if (loading || !profile) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
         <div className="text-gray-400 text-sm">Loading…</div>
       </div>
     )
   }
 
+  const isBusiness = challengeType === 'business'
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-950">
       <NavBar profile={profile} />
       <main className="max-w-lg mx-auto px-4 py-6">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">Daily Log</h1>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-lg">{isBusiness ? '📞' : '💪'}</span>
+            <span className={`text-xs font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full ${
+              isBusiness ? 'bg-indigo-900/50 text-indigo-300' : 'bg-teal-900/50 text-teal-300'
+            }`}>
+              {isBusiness ? 'Business Track' : 'Life Track'}
+            </span>
+          </div>
+          <h1 className="text-2xl font-bold text-white">Daily Log</h1>
           <p className="text-sm text-gray-500 mt-0.5">
             {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
           </p>
           {existingLog && hasLoggedActivity(existingLog) && (
-            <div className="mt-2 text-xs bg-amber-50 border border-amber-200 text-amber-700 rounded-lg px-3 py-1.5 inline-block">
+            <div className="mt-2 text-xs bg-amber-900/30 border border-amber-700/50 text-amber-400 rounded-lg px-3 py-1.5 inline-block">
               You already have progress saved for today — updating your entry
             </div>
           )}
@@ -64,6 +77,7 @@ export default function LogProgressPage() {
           today={today}
           existingLog={existingLog}
           dietGuidelines={profile.diet_guidelines}
+          challengeType={challengeType}
           onSuccess={() => { window.location.href = '/' }}
         />
       </main>
