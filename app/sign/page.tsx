@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 
 const EXPECTED_SIGNERS = ['Andy Milligan', 'Sam Sarsten', 'Alexia Lynn', 'Ezra McCarthy']
@@ -190,7 +191,7 @@ export default function SignPage() {
             <p className="uppercase font-semibold text-gray-500 text-xs tracking-wider">Recitals</p>
 
             <p>
-              WHEREAS, the Members desire to undertake the 75 Hard Challenge (the <span className="font-semibold">"Challenge"</span>) as a unified accountability group commencing December 22, 2026 (the <span className="font-semibold">"Start Date"</span>) and concluding upon the completion of seventy-five (75) consecutive days; and
+              WHEREAS, the Members desire to undertake the 75 Hard Challenge (the <span className="font-semibold">"Challenge"</span>) as a unified accountability group, running two parallel tracks, a Life Track and a Business Track, commencing Monday, December 22, 2026 (the <span className="font-semibold">"Start Date"</span>) and concluding on Saturday, March 6, 2027, upon the completion of seventy-five (75) consecutive days; and
             </p>
             <p>
               WHEREAS, the Members wish to establish binding financial consequences to incentivize full compliance with the Challenge requirements;
@@ -201,19 +202,27 @@ export default function SignPage() {
 
             <p className="font-bold text-gray-900">SECTION 1 — DAILY REQUIREMENTS</p>
             <p>
-              Each Member agrees to complete ALL of the following requirements each and every calendar day for the duration of the Challenge:
+              The Challenge consists of two tracks. Each Member agrees to complete ALL requirements of BOTH tracks each and every calendar day for the duration of the Challenge.
             </p>
+            <p className="font-semibold text-gray-900">Life Track</p>
             <div className="pl-4 space-y-1.5">
               <p>(a) Follow a structured diet of the Member's choosing, with zero cheat meals and zero alcohol consumption;</p>
-              <p>(b) Complete two (2) separate 45-minute workout sessions, one of which must take place entirely outdoors;</p>
+              <p>(b) Complete one (1) 45-minute workout, which must take place entirely outdoors;</p>
               <p>(c) Consume a minimum of one-half (½) gallon (64 fluid ounces) of water;</p>
               <p>(d) Read a minimum of ten (10) pages of a non-fiction or educational book;</p>
-              <p>(e) Take and upload one (1) daily progress photograph through the Challenge application. All daily requirements, including the progress photograph, must be logged and submitted no later than <span className="font-semibold">11:59 PM in the Member's designated local timezone</span> (e.g., Mountain Standard Time, Pacific Standard Time). Submission after midnight constitutes non-compliance for that calendar day.</p>
+              <p>(e) Take and upload one (1) daily progress photograph through the Challenge application.</p>
             </div>
+            <p className="font-semibold text-gray-900">Business Track — The Rule of 100</p>
+            <div className="pl-4 space-y-1.5">
+              <p>(f) Complete and log one hundred (100) outreach points each day, logged by type in the Challenge application. Email, cold call, video DM, LinkedIn connection, text or direct message, and referral each count for one (1) point. A meeting counts for ten (10) points.</p>
+            </div>
+            <p>
+              All daily requirements on both tracks must be logged and submitted no later than <span className="font-semibold">11:59 PM in the Member's designated local timezone</span> (e.g., Mountain Standard Time, Pacific Standard Time). Submission after midnight constitutes non-compliance for that calendar day.
+            </p>
 
             <p className="font-bold text-gray-900">SECTION 2 — FINANCIAL PENALTY FOR NON-COMPLIANCE</p>
             <p>
-              <span className="font-semibold">2.1.</span> Any Member who fails to satisfy all requirements set forth in Section 1 on any given calendar day shall incur a financial penalty of <span className="font-semibold">ONE HUNDRED DOLLARS ($100.00 USD)</span> for each such non-compliant day (the <span className="font-semibold">"Daily Penalty"</span>).
+              <span className="font-semibold">2.1.</span> Any Member who fails to satisfy all requirements set forth in Section 1, on either track, on any given calendar day shall incur a financial penalty of <span className="font-semibold">ONE HUNDRED DOLLARS ($100.00 USD)</span> for each such non-compliant day (the <span className="font-semibold">"Daily Penalty"</span>).
             </p>
             <p>
               <span className="font-semibold">2.2.</span> Each Daily Penalty shall be deposited into the Group Accountability Fund (as defined in Section 3) within seventy-two (72) hours of the non-compliant day.
@@ -235,23 +244,12 @@ export default function SignPage() {
 
             <p className="font-bold text-gray-900">SECTION 4 — APPROVED EXEMPTIONS</p>
             <p>
-              The following exemptions are pre-approved by all Members and shall not give rise to a Daily Penalty under Section 2:
-            </p>
-            <div className="pl-4 space-y-1.5">
-              <p>
-                <span className="font-semibold">(a)</span> Alexia Lynn is exempt from the daily requirements for the period of <span className="font-semibold">June 10, 2026 through June 15, 2026, inclusive</span>, due to a pre-scheduled trip to New Jersey.
-              </p>
-              <p>
-                <span className="font-semibold">(b)</span> Alexia Lynn is additionally exempt from the daily requirements on <span className="font-semibold">Saturday, July 4, 2026</span>, in observance of Independence Day.
-              </p>
-            </div>
-            <p>
-              No additional exemptions shall be recognized except by unanimous written agreement of all Members executed prior to the relevant date.
+              No exemptions are pre-approved as of the Start Date. Any exemption shall be recognized only by unanimous written agreement of all Members executed prior to the relevant date.
             </p>
 
             <p className="font-bold text-gray-900">SECTION 5 — TRACKING AND VERIFICATION</p>
             <p>
-              All Members agree to log their daily activity through the official 75 Hard Challenge application at <span className="font-semibold">75hard-challenge.vercel.app</span>. A day is not considered complete until all five (5) requirements — including the uploaded progress photograph — have been submitted within the application. All submissions must be completed no later than <span className="font-semibold">11:59 PM in the Member's designated local timezone</span>. Any submission received after midnight local time constitutes non-compliance for that calendar day and triggers the Daily Penalty under Section 2.
+              All Members agree to log their daily activity through the official 75 Hard Challenge application at <span className="font-semibold">75hard-challenge.vercel.app</span>. A day is not considered complete until all six (6) requirements across both tracks (five on the Life Track, including the uploaded progress photograph, and the one hundred (100) point outreach goal on the Business Track) have been submitted within the application. All submissions must be completed no later than <span className="font-semibold">11:59 PM in the Member's designated local timezone</span>. Any submission received after midnight local time constitutes non-compliance for that calendar day and triggers the Daily Penalty under Section 2.
             </p>
 
             <p className="font-bold text-gray-900">SECTION 6 — DISPUTE RESOLUTION</p>
@@ -292,9 +290,16 @@ export default function SignPage() {
         {/* Signature form or confirmation */}
         {justSigned ? (
           <div className="bg-teal-50 border border-teal-200 rounded-2xl p-6 text-center">
-            <div className="text-4xl mb-3">✅</div>
             <p className="font-bold text-teal-800 text-base">Your signature has been recorded.</p>
-            <p className="text-sm text-teal-700 mt-1">You are now bound to the terms of this agreement. Good luck.</p>
+            <p className="text-sm text-teal-700 mt-1">You are now bound to the terms of this agreement. Next, create your profile to begin on December 22.</p>
+            <div className="mt-4 flex flex-col sm:flex-row gap-2 justify-center">
+              <Link href="/signup" className="bg-gray-900 text-white font-semibold rounded-lg px-5 py-2.5 text-sm hover:bg-gray-800 transition-colors">
+                Create your profile
+              </Link>
+              <Link href="/login" className="bg-white border border-gray-300 text-gray-900 font-semibold rounded-lg px-5 py-2.5 text-sm hover:bg-gray-50 transition-colors">
+                I already have an account — log in
+              </Link>
+            </div>
             <button
               onClick={() => setJustSigned(false)}
               className="mt-4 text-xs text-teal-600 hover:underline"
@@ -335,6 +340,11 @@ export default function SignPage() {
 
         <p className="text-center text-xs text-gray-400 pb-4">
           This electronic signature is binding. By signing you agree to all terms above.
+          {allSigned && (
+            <>
+              {' '}<Link href="/signup" className="underline">Create your profile</Link> or <Link href="/login" className="underline">log in</Link>.
+            </>
+          )}
         </p>
       </main>
     </div>
