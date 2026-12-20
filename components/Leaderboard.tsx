@@ -1,20 +1,31 @@
-import type { MemberWithStats } from '@/types'
+import type { MemberWithStats, ChallengeType } from '@/types'
+import { Flame } from 'lucide-react'
 
 interface Props {
   members: MemberWithStats[]
+  challengeType?: ChallengeType
 }
 
-export default function Leaderboard({ members }: Props) {
+export default function Leaderboard({ members, challengeType = 'life' }: Props) {
+  const isBusiness = challengeType === 'business'
+
   const sorted = [...members].sort((a, b) => {
     const aStreak = a.streak?.current_streak ?? 0
     const bStreak = b.streak?.current_streak ?? 0
     return bStreak - aStreak || `${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`)
   })
 
+  const rankLabel = (rank: number) => {
+    if (rank === 1) return <span className="text-yellow-500 font-bold text-sm">#1</span>
+    if (rank === 2) return <span className="text-gray-400 font-bold text-sm">#2</span>
+    if (rank === 3) return <span className="text-orange-400 font-bold text-sm">#3</span>
+    return <span className="text-gray-400 text-sm">#{rank}</span>
+  }
+
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden" style={{ boxShadow: 'var(--shadow-card)' }}>
       <div className="px-4 py-3 border-b border-gray-100">
-        <h2 className="font-bold text-gray-900">Streak Leaderboard</h2>
+        <h2 className="font-semibold text-gray-900" style={{ fontFamily: 'var(--font-headline)' }}>Streak Leaderboard</h2>
       </div>
       <div className="divide-y divide-gray-100">
         {sorted.map((member, i) => {
@@ -27,15 +38,14 @@ export default function Leaderboard({ members }: Props) {
           return (
             <div
               key={member.id}
-              className={`flex items-center gap-3 px-4 py-3 ${rank <= 3 ? 'bg-teal-50/40' : ''}`}
+              className={`flex items-center gap-3 px-4 py-3 ${
+                rank <= 3
+                  ? isBusiness ? 'bg-indigo-50/50' : 'bg-teal-50/50'
+                  : ''
+              }`}
             >
-              <div className={`text-sm font-bold w-6 text-center ${
-                rank === 1 ? 'text-yellow-500' :
-                rank === 2 ? 'text-gray-400' :
-                rank === 3 ? 'text-amber-600' :
-                'text-gray-400'
-              }`}>
-                {rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`}
+              <div className="text-sm font-bold w-6 text-center shrink-0">
+                {rankLabel(rank)}
               </div>
 
               {member.profile_picture_url ? (
@@ -45,20 +55,25 @@ export default function Leaderboard({ members }: Props) {
                   className="w-8 h-8 rounded-full object-cover"
                 />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-teal-100 flex items-center justify-center text-xs font-bold text-teal-700">
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${
+                  isBusiness ? 'bg-indigo-100 text-indigo-600' : 'bg-teal-100 text-teal-700'
+                }`}>
                   {member.first_name[0]}
                 </div>
               )}
 
               <div className="flex-1 min-w-0">
-                <p className={`text-sm truncate ${rank <= 3 ? 'font-bold text-gray-900' : 'font-medium text-gray-700'}`}>
+                <p className={`text-sm truncate ${rank <= 3 ? 'font-semibold text-gray-900' : 'font-medium text-gray-700'}`}>
                   {member.first_name} {member.last_name}
                 </p>
               </div>
 
               <div className="flex items-center gap-4 text-right shrink-0">
                 <div>
-                  <p className="text-lg font-bold text-orange-500">🔥 {current}</p>
+                  <p className={`text-lg font-bold flex items-center gap-1 ${isBusiness ? 'text-indigo-500' : 'text-orange-500'}`}>
+                    <Flame className="w-4 h-4" />
+                    {current}
+                  </p>
                   <p className="text-xs text-gray-400">current</p>
                 </div>
                 <div className="hidden sm:block">

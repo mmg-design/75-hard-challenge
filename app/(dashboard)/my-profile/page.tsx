@@ -36,7 +36,7 @@ export default function MyProfilePage() {
         getChallengeSettings(),
       ])
       if (!p) { router.push('/login'); return }
-      const startDate = settings?.start_date ?? '2026-05-16'
+      const startDate = settings?.start_date ?? '2026-12-22'
       const logs = await getUserLogs(user.id, startDate)
       setProfile(p)
       setStreak(s)

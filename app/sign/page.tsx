@@ -176,11 +176,11 @@ export default function SignPage() {
               <p className="font-bold text-base text-gray-900 uppercase tracking-wide">
                 75 Hard Challenge Mastermind Accountability Agreement
               </p>
-              <p className="text-xs text-gray-500">Effective Date: May 16, 2026</p>
+              <p className="text-xs text-gray-500">Effective Date: December 22, 2026</p>
             </div>
 
             <p>
-              This 75 Hard Challenge Mastermind Accountability Agreement (the <span className="font-semibold">"Agreement"</span>) is entered into as of May 16, 2026 by and among the following individuals (each a <span className="font-semibold">"Member,"</span> collectively the <span className="font-semibold">"Members"</span>):
+              This 75 Hard Challenge Mastermind Accountability Agreement (the <span className="font-semibold">"Agreement"</span>) is entered into as of December 22, 2026 by and among the following individuals (each a <span className="font-semibold">"Member,"</span> collectively the <span className="font-semibold">"Members"</span>):
             </p>
 
             <ul className="list-none pl-4 space-y-0.5 text-gray-900 font-medium">
@@ -190,7 +190,7 @@ export default function SignPage() {
             <p className="uppercase font-semibold text-gray-500 text-xs tracking-wider">Recitals</p>
 
             <p>
-              WHEREAS, the Members desire to undertake the 75 Hard Challenge (the <span className="font-semibold">"Challenge"</span>) as a unified accountability group commencing May 16, 2026 (the <span className="font-semibold">"Start Date"</span>) and concluding upon the completion of seventy-five (75) consecutive days; and
+              WHEREAS, the Members desire to undertake the 75 Hard Challenge (the <span className="font-semibold">"Challenge"</span>) as a unified accountability group commencing December 22, 2026 (the <span className="font-semibold">"Start Date"</span>) and concluding upon the completion of seventy-five (75) consecutive days; and
             </p>
             <p>
               WHEREAS, the Members wish to establish binding financial consequences to incentivize full compliance with the Challenge requirements;
@@ -284,7 +284,7 @@ export default function SignPage() {
             </p>
 
             <div className="pt-2 border-t border-gray-200 text-xs text-gray-400 text-center">
-              75 Hard Challenge Mastermind Accountability Agreement · Effective May 16, 2026
+              75 Hard Challenge Mastermind Accountability Agreement · Effective December 22, 2026
             </div>
           </div>
         </div>

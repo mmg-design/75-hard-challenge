@@ -29,7 +29,7 @@ export default function MemberProfilePage() {
   const [memberProfile, setMemberProfile] = useState<Profile | null>(null)
   const [streak, setStreak] = useState<Streak | null>(null)
   const [logs, setLogs] = useState<DailyLog[]>([])
-  const [startDate, setStartDate] = useState('2026-05-16')
+  const [startDate, setStartDate] = useState('2026-12-22')
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
@@ -56,7 +56,7 @@ export default function MemberProfilePage() {
       if (!mp) { setNotFound(true); setLoading(false); return }
 
       const settings = settingsRows?.[0] as ChallengeSettings | undefined
-      const start = settings?.start_date ?? '2026-05-16'
+      const start = settings?.start_date ?? '2026-12-22'
 
       const { data: logsData } = await supabase
         .from('daily_logs').select('*').eq('user_id', id).gte('log_date', start)

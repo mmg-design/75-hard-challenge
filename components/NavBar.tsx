@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useState, useEffect, useRef } from 'react'
+import { LayoutDashboard, PenLine, User, Settings } from 'lucide-react'
 import { signOut } from '@/lib/auth'
 import { CHALLENGE_START, getDayNumber, TOTAL_DAYS } from '@/lib/utils'
 import type { Profile } from '@/types'
@@ -42,9 +43,9 @@ export default function NavBar({ profile }: { profile: Profile }) {
   }
 
   const navItems = [
-    { href: '/', label: 'Dashboard', icon: '🏠' },
-    { href: '/log-progress', label: 'Log Today', icon: '✍️' },
-    { href: '/my-profile', label: 'My Profile', icon: '👤' },
+    { href: '/', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { href: '/log-progress', label: 'Log Today', icon: <PenLine className="w-4 h-4" /> },
+    { href: '/my-profile', label: 'My Profile', icon: <User className="w-4 h-4" /> },
   ]
 
   function isActive(href: string) {
@@ -144,7 +145,7 @@ export default function NavBar({ profile }: { profile: Profile }) {
                     onClick={() => { setMenuOpen(false); hardNav(item.href) }}
                     className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 sm:hidden text-left"
                   >
-                    {item.icon} {item.label}
+                    <span className="text-gray-500">{item.icon}</span> {item.label}
                   </button>
                 ))}
                 {profile.is_admin && (
@@ -152,7 +153,7 @@ export default function NavBar({ profile }: { profile: Profile }) {
                     onClick={() => { setMenuOpen(false); hardNav('/admin') }}
                     className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 sm:hidden text-left"
                   >
-                    ⚙️ Admin
+                    <Settings className="w-4 h-4 text-gray-500" /> Admin
                   </button>
                 )}
                 <button
@@ -177,7 +178,7 @@ export default function NavBar({ profile }: { profile: Profile }) {
               isActive(item.href) ? 'text-teal-600' : 'text-gray-500'
             }`}
           >
-            <span className="text-lg leading-none">{item.icon}</span>
+            <span className="text-lg leading-none flex items-center justify-center">{item.icon}</span>
             <span className="mt-0.5">{item.label}</span>
           </button>
         ))}

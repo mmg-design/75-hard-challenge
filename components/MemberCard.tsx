@@ -1,14 +1,27 @@
 'use client'
 
+import { useState, useRef } from 'react'
 import Link from 'next/link'
-import type { MemberWithStats, DailyLog } from '@/types'
+import { Salad, Footprints, Droplets, BookOpen, Camera, Mail, Phone, Video, CalendarDays, Link2, MessageCircle, Users } from 'lucide-react'
+import type { MemberWithStats, DailyLog, ChallengeType } from '@/types'
+import { upsertDailyLog } from '@/lib/db'
 import {
   isLogComplete,
   countMetrics,
+  countAllRequirements,
   formatDate,
   hasLoggedActivity,
+  hasProgressPicture,
+  getTodayDate,
+  getYesterdayDate,
+  getRecentChallengeDates,
+  TOTAL_REQUIREMENTS,
+  TOTAL_BUSINESS_REQUIREMENTS,
   WATER_GOAL_OZ,
   READING_GOAL_PAGES,
+  OUTREACH_GOAL,
+  OUTREACH_TYPES,
+  calcOutreachCount,
 } from '@/lib/utils'
 
 interface Props {
@@ -16,65 +29,158 @@ interface Props {
   rank: number
   recentLogs: DailyLog[]
   startDate: string
+  challengeType?: ChallengeType
+  currentUserId?: string
+  onLogUpdated?: () => void
 }
 
-const METRICS = [
-  {
-    key: 'diet',
-    label: 'Diet',
-    icon: '🥗',
-    done: (l: DailyLog) => l.diet_complete,
-    value: () => '',
-  },
-  {
-    key: 'outdoor',
-    label: 'Outdoor',
-    icon: '🏃',
-    done: (l: DailyLog) => l.outdoor_workout_complete,
-    value: () => '',
-  },
-  {
-    key: 'indoor',
-    label: 'Indoor',
-    icon: '🏋️',
-    done: (l: DailyLog) => l.indoor_workout_complete,
-    value: () => '',
-  },
-  {
-    key: 'water',
-    label: 'Water',
-    icon: '💧',
-    done: (l: DailyLog) => l.water_oz >= WATER_GOAL_OZ,
-    value: (l: DailyLog) => `${l.water_oz} oz`,
-  },
-  {
-    key: 'reading',
-    label: 'Reading',
-    icon: '📖',
-    done: (l: DailyLog) => l.pages_read >= READING_GOAL_PAGES,
-    value: (l: DailyLog) => `${l.pages_read} pgs`,
-  },
+const LIFE_METRICS = [
+  { key: 'diet', label: 'Diet', Icon: Salad, done: (l: DailyLog) => l.diet_complete, value: () => '' },
+  { key: 'outdoor', label: 'Workout', Icon: Footprints, done: (l: DailyLog) => l.outdoor_workout_complete, value: () => '' },
+  { key: 'water', label: 'Water', Icon: Droplets, done: (l: DailyLog) => l.water_oz >= WATER_GOAL_OZ, value: (l: DailyLog) => `${l.water_oz}oz` },
+  { key: 'reading', label: 'Pages', Icon: BookOpen, done: (l: DailyLog) => l.pages_read >= READING_GOAL_PAGES, value: (l: DailyLog) => `${l.pages_read}p` },
+  { key: 'photo', label: 'Photo', Icon: Camera, done: (l: DailyLog) => hasProgressPicture(l), value: () => '' },
 ]
 
-export default function MemberCard({ member, rank, recentLogs, startDate }: Props) {
+const OUTREACH_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  email: Mail,
+  cold_call: Phone,
+  video_dm: Video,
+  meeting: CalendarDays,
+  li_connect: Link2,
+  text_dm: MessageCircle,
+  referral: Users,
+}
+
+// ── Confetti particles (mini version for card) ────────────────────────────────
+interface CardParticle { id: number; x: number; y: number; tx: number; ty: number; rot: number; dur: number; color: string }
+const CONFETTI_COLORS = ['#4F46E5', '#0D9488', '#F59E0B', '#EC4899', '#10B981', '#6366F1']
+
+function CardConfetti({ particles }: { particles: CardParticle[] }) {
+  return (
+    <div className="fixed inset-0 pointer-events-none z-50" aria-hidden>
+      {particles.map(p => (
+        <div
+          key={p.id}
+          className="confetti-particle"
+          style={{
+            left: p.x,
+            top: p.y,
+            background: p.color,
+            '--tx': `${p.tx}px`,
+            '--ty': `${p.ty}px`,
+            '--rot': `${p.rot}deg`,
+            '--dur': `${p.dur}ms`,
+          } as React.CSSProperties}
+        />
+      ))}
+    </div>
+  )
+}
+
+export default function MemberCard({ member, rank, recentLogs, startDate, challengeType = 'life', currentUserId, onLogUpdated }: Props) {
+  const isBusiness = challengeType === 'business'
+  const isOwnCard = currentUserId === member.id
   const streak = member.streak
   const todayLog = member.today_log
+  const memberToday = getTodayDate(member.timezone)
+  const memberYesterday = getYesterdayDate(member.timezone)
   const totalCompleted = streak?.total_days_completed ?? 0
   const currentStreak = streak?.current_streak ?? 0
-  const metricsToday = countMetrics(todayLog)
+  const requirementsToday = countAllRequirements(todayLog, challengeType)
+  const totalReqs = isBusiness ? TOTAL_BUSINESS_REQUIREMENTS : TOTAL_REQUIREMENTS
   const todayHasActivity = hasLoggedActivity(todayLog)
-  const todayComplete = isLogComplete(todayLog)
+  const todayComplete = isLogComplete(todayLog, challengeType)
   const progressPct = Math.round((totalCompleted / 75) * 100)
+
+  const yesterdayComplete = isLogComplete(member.yesterday_log, challengeType)
+  const missedYesterday =
+    memberToday > startDate &&
+    memberYesterday >= startDate &&
+    !yesterdayComplete
+
+  const logByDate = new Map(
+    recentLogs.filter(l => hasLoggedActivity(l)).map(l => [l.log_date, l])
+  )
+  const historyDates = getRecentChallengeDates(startDate, memberToday)
+
+  // ── Inline self-logging state ───────────────────────────────────────────────
+  const [localDetails, setLocalDetails] = useState<Record<string, number>>({})
+  const [saving, setSaving] = useState(false)
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [particles, setParticles] = useState<CardParticle[]>([])
+  const particleIdRef = useRef(0)
+
+  function fireCardConfetti(e: React.MouseEvent) {
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    const cx = rect.left + rect.width / 2
+    const cy = rect.top + rect.height / 2
+    const newParticles: CardParticle[] = Array.from({ length: 12 }, (_, i) => {
+      const angle = (i / 12) * Math.PI * 2 + (Math.random() - 0.5) * 0.5
+      const dist = 50 + Math.random() * 60
+      return {
+        id: particleIdRef.current++,
+        x: cx - 4,
+        y: cy - 4,
+        tx: Math.cos(angle) * dist,
+        ty: Math.sin(angle) * dist + 20,
+        rot: (Math.random() - 0.5) * 540,
+        dur: 500 + Math.random() * 250,
+        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+      }
+    })
+    setParticles(prev => [...prev, ...newParticles])
+    setTimeout(() => setParticles(prev => prev.filter(p => !newParticles.find(n => n.id === p.id))), 850)
+  }
+
+  async function incrementOutreach(key: string, e: React.MouseEvent) {
+    if (!isOwnCard || !currentUserId) return
+    fireCardConfetti(e)
+    const next = { ...localDetails, [key]: (localDetails[key] ?? 0) + 1 }
+    setLocalDetails(next)
+
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+    saveTimerRef.current = setTimeout(async () => {
+      setSaving(true)
+      const baseCount = todayLog?.outreach_count ?? 0
+      const localTotal = calcOutreachCount(next)
+      const existingTotal = baseCount
+      const newTotal = existingTotal + localTotal - calcOutreachCount(localDetails)
+
+      await upsertDailyLog({
+        user_id: currentUserId,
+        log_date: memberToday,
+        challenge_type: 'business',
+        diet_complete: todayLog?.diet_complete ?? false,
+        outdoor_workout_complete: todayLog?.outdoor_workout_complete ?? false,
+        indoor_workout_complete: false,
+        water_oz: todayLog?.water_oz ?? 0,
+        pages_read: todayLog?.pages_read ?? 0,
+        progress_picture_url: todayLog?.progress_picture_url ?? null,
+        outreach_count: newTotal,
+      })
+      setSaving(false)
+      onLogUpdated?.()
+    }, 800)
+  }
+
+  // Combined outreach count: DB total + local additions
+  const dbOutreachCount = todayLog?.outreach_count ?? 0
+  const localOutreachExtra = calcOutreachCount(localDetails)
+  const displayOutreachCount = dbOutreachCount + localOutreachExtra
 
   return (
     <div className={`bg-white rounded-2xl border transition-all duration-200 overflow-hidden ${
-      todayComplete ? 'border-teal-200 shadow-sm' : 'border-gray-200'
-    }`}>
+      todayComplete && !missedYesterday
+        ? isBusiness ? 'border-indigo-200' : 'border-teal-200'
+        : 'border-gray-200'
+    }`} style={{ boxShadow: 'var(--shadow-card)' }}>
 
-      {/* ── Card header: avatar / name / streak ── */}
+      <CardConfetti particles={particles} />
+
       <div className="p-4 pb-3">
         <div className="flex items-center gap-3">
-          <div className={`text-xs font-bold w-5 text-center shrink-0 ${rank <= 3 ? 'text-teal-600' : 'text-gray-400'}`}>
+          <div className={`text-xs font-bold w-5 text-center shrink-0 ${rank <= 3 ? (isBusiness ? 'text-indigo-500' : 'text-teal-600') : 'text-gray-400'}`}>
             #{rank}
           </div>
 
@@ -86,12 +192,16 @@ export default function MemberCard({ member, rank, recentLogs, startDate }: Prop
                 className="w-11 h-11 rounded-full object-cover border-2 border-gray-100 hover:opacity-90 transition-opacity"
               />
             ) : (
-              <div className="w-11 h-11 rounded-full bg-teal-100 flex items-center justify-center text-base font-bold text-teal-700">
+              <div className={`w-11 h-11 rounded-full flex items-center justify-center text-base font-bold ${
+                isBusiness ? 'bg-indigo-100 text-indigo-600' : 'bg-teal-100 text-teal-700'
+              }`}>
                 {member.first_name[0]}
               </div>
             )}
             {todayComplete && (
-              <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-teal-500 rounded-full flex items-center justify-center">
+              <div className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center ${
+                isBusiness ? 'bg-indigo-500' : 'bg-teal-500'
+              }`}>
                 <span className="text-white text-xs leading-none">✓</span>
               </div>
             )}
@@ -101,135 +211,222 @@ export default function MemberCard({ member, rank, recentLogs, startDate }: Prop
             <Link href={`/profile/${member.id}`} className="hover:underline">
               <p className="font-semibold text-gray-900 text-sm truncate">
                 {member.first_name} {member.last_name}
+                {isOwnCard && <span className="ml-1.5 text-xs font-normal text-gray-400">you</span>}
               </p>
             </Link>
-            <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-sm font-bold text-orange-500">🔥 {currentStreak}</span>
-              <span className="text-xs text-gray-400">streak</span>
+            <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+              <span className={`text-sm font-bold flex items-center gap-1 ${isBusiness ? 'text-indigo-500' : 'text-orange-500'}`}>
+                <span>{currentStreak}</span>
+                <span className="text-xs font-normal text-gray-400">streak</span>
+              </span>
+              {missedYesterday && (
+                <span className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-full px-2 py-0.5">
+                  Missed {formatDate(memberYesterday)}
+                </span>
+              )}
             </div>
           </div>
 
-          <Link
-            href={`/profile/${member.id}`}
-            className="shrink-0 bg-gray-900 hover:bg-black text-white text-xs font-semibold rounded-lg px-3 py-1.5 transition-colors"
-          >
-            View Progress →
-          </Link>
-
+          {!isOwnCard && (
+            <Link
+              href={`/profile/${member.id}`}
+              className={`shrink-0 text-xs font-semibold rounded-lg px-3 py-1.5 transition-colors border ${
+                isBusiness
+                  ? 'bg-indigo-50 text-indigo-600 border-indigo-200 hover:bg-indigo-100'
+                  : 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100'
+              }`}
+            >
+              View →
+            </Link>
+          )}
+          {isOwnCard && saving && (
+            <span className="shrink-0 text-xs text-gray-400">Saving…</span>
+          )}
         </div>
 
-        {/* Overall progress bar */}
         <div className="mt-3 ml-8">
           <div className="flex justify-between text-xs text-gray-400 mb-1">
             <span>{totalCompleted}/75 days complete</span>
             <span>{progressPct}%</span>
           </div>
           <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-            <div className="h-full bg-teal-500 rounded-full transition-all" style={{ width: `${progressPct}%` }} />
+            <div className={`h-full rounded-full transition-all ${isBusiness ? 'bg-indigo-400' : 'bg-teal-500'}`} style={{ width: `${progressPct}%` }} />
           </div>
         </div>
       </div>
 
-      {/* ── TODAY metrics row (always visible) ── */}
+      {/* Today's metrics */}
       <div className="px-4 pb-3">
         <div className="flex items-center justify-between mb-1.5">
-          <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Today</span>
-          {todayHasActivity ? (
+          <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">
+            Today · {formatDate(memberToday)}
+          </span>
+          {(todayHasActivity || localOutreachExtra > 0) ? (
             <span className={`text-xs font-semibold rounded-full px-2 py-0.5 ${
-              todayComplete
-                ? 'bg-teal-100 text-teal-700'
-                : 'bg-amber-50 text-amber-600'
+              todayComplete || displayOutreachCount >= OUTREACH_GOAL
+                ? isBusiness ? 'bg-indigo-100 text-indigo-600' : 'bg-teal-100 text-teal-700'
+                : 'bg-amber-100 text-amber-700'
             }`}>
-              {todayComplete ? '✅ All done' : `${metricsToday}/5 metrics`}
+              {todayComplete || displayOutreachCount >= OUTREACH_GOAL ? '✓ Day complete' : `${requirementsToday}/${totalReqs}`}
             </span>
           ) : (
             <span className="text-xs text-gray-400">Not logged yet</span>
           )}
         </div>
 
-        <div className="grid grid-cols-5 gap-1">
-          {METRICS.map(m => {
-            const done = todayHasActivity ? m.done(todayLog!) : null
-            const val = todayHasActivity ? m.value(todayLog!) : ''
-            return (
-              <div
-                key={m.key}
-                className={`flex flex-col items-center rounded-lg py-1.5 px-0.5 text-center ${
-                  done === null
-                    ? 'bg-gray-50'
-                    : done
-                    ? 'bg-teal-50'
-                    : 'bg-red-50'
-                }`}
-              >
-                <span className="text-base leading-none">{m.icon}</span>
-                <span className={`text-xs font-semibold mt-0.5 ${
-                  done === null ? 'text-gray-300' : done ? 'text-teal-600' : 'text-red-400'
-                }`}>
-                  {done === null ? '—' : done ? '✓' : '✗'}
-                </span>
-                {val ? (
-                  <span className="text-xs text-gray-500 leading-tight mt-0.5">{val}</span>
+        {isBusiness ? (
+          /* Business track: outreach count + per-type breakdown / inline logging */
+          <div className="space-y-2">
+            {/* Total progress bar */}
+            <div className="bg-gray-50 rounded-lg p-3 border border-gray-100">
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs text-gray-400">Outreaches today</p>
+                <p className={`text-base font-bold ${displayOutreachCount >= OUTREACH_GOAL ? 'text-indigo-500' : 'text-gray-800'}`}>
+                  {displayOutreachCount} / {OUTREACH_GOAL}
+                </p>
+              </div>
+              <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${displayOutreachCount >= OUTREACH_GOAL ? 'bg-indigo-500' : 'bg-indigo-400'}`}
+                  style={{ width: `${Math.min(100, (displayOutreachCount / OUTREACH_GOAL) * 100)}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Per-type breakdown */}
+            <div className="grid grid-cols-4 gap-1.5">
+              {OUTREACH_TYPES.map(type => {
+                const Icon = OUTREACH_ICON_MAP[type.key]
+                const localCount = localDetails[type.key] ?? 0
+                const hasAny = localCount > 0
+                return isOwnCard ? (
+                  /* Own card: tappable + button */
+                  <button
+                    key={type.key}
+                    onClick={(e) => incrementOutreach(type.key, e)}
+                    className={`flex flex-col items-center rounded-xl py-2 px-1 text-center border transition-all active:scale-95 select-none ${
+                      hasAny
+                        ? 'bg-indigo-50 border-indigo-200 hover:bg-indigo-100'
+                        : 'bg-gray-50 border-gray-100 hover:bg-gray-100'
+                    }`}
+                    title={`+1 ${type.label}${type.points > 1 ? ` (${type.points}pts)` : ''}`}
+                  >
+                    {Icon && <Icon className={`w-3.5 h-3.5 mb-0.5 ${hasAny ? 'text-indigo-500' : 'text-gray-400'}`} />}
+                    <span className={`text-xs font-bold leading-none ${hasAny ? 'text-indigo-600' : 'text-gray-500'}`}>
+                      {hasAny ? localCount : '+'}
+                    </span>
+                    <span className="text-xs text-gray-400 leading-tight mt-0.5 truncate w-full">{type.label}</span>
+                  </button>
                 ) : (
-                  <span className="text-xs text-gray-400 leading-tight mt-0.5">{m.label}</span>
-                )}
-              </div>
-            )
-          })}
-        </div>
-
-      </div>
-
-      {/* ── History (always visible, horizontally scrollable) ── */}
-      {(() => {
-        const challengeLogs = recentLogs
-          .filter(l => l.log_date >= startDate && hasLoggedActivity(l))
-          .sort((a, b) => a.log_date.localeCompare(b.log_date))
-
-        const today = new Date().toLocaleDateString('en-CA')
-        const challengeStarted = today >= startDate
-
-        return (
-          <div className="border-t border-gray-100 px-4 pb-4 pt-3">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">History</p>
-            {!challengeStarted ? (
-              <p className="text-xs text-gray-400">Challenge has not started yet</p>
-            ) : challengeLogs.length === 0 ? (
-              <p className="text-xs text-gray-400">No logs yet</p>
-            ) : (
-              <div className="overflow-x-auto -mx-1 px-1">
-                <div className="flex gap-2 pb-1 min-w-max">
-                  {challengeLogs.map(log => {
-                    const n = countMetrics(log)
-                    const complete = isLogComplete(log)
-                    const [month, day] = formatDate(log.log_date).split(' ')
-                    return (
-                      <div key={log.log_date} className="flex flex-col items-center gap-1 w-10">
-                        <div
-                          title={`${formatDate(log.log_date)}: ${n}/5 metrics`}
-                          className={`w-10 h-10 rounded-lg flex items-center justify-center text-sm font-bold ${
-                            complete
-                              ? 'bg-teal-500 text-white'
-                              : n >= 3
-                              ? 'bg-teal-200 text-teal-800'
-                              : n >= 1
-                              ? 'bg-amber-200 text-amber-800'
-                              : 'bg-gray-100 text-gray-400'
-                          }`}
-                        >
-                          {complete ? '✓' : n > 0 ? n : '—'}
-                        </div>
-                        <span className="text-xs text-gray-400 leading-none">{month}</span>
-                        <span className="text-xs font-medium text-gray-600 leading-none">{day}</span>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
+                  /* Other member: read-only */
+                  <div
+                    key={type.key}
+                    className="flex flex-col items-center rounded-xl py-2 px-1 text-center border bg-gray-50 border-gray-100"
+                  >
+                    {Icon && <Icon className="w-3.5 h-3.5 mb-0.5 text-gray-300" />}
+                    <span className="text-xs font-bold leading-none text-gray-400">—</span>
+                    <span className="text-xs text-gray-400 leading-tight mt-0.5 truncate w-full">{type.label}</span>
+                  </div>
+                )
+              })}
+            </div>
+            {isOwnCard && (
+              <p className="text-xs text-gray-400 text-center">Tap a type to log +1</p>
             )}
           </div>
-        )
-      })()}
+        ) : (
+          /* Life track: 5 metric tiles */
+          <div className="grid grid-cols-5 gap-1">
+            {LIFE_METRICS.map(m => {
+              const done = todayHasActivity && todayLog ? m.done(todayLog) : null
+              const val = todayHasActivity && todayLog ? m.value(todayLog) : ''
+              return (
+                <div
+                  key={m.key}
+                  className={`flex flex-col items-center rounded-lg py-1.5 px-0.5 text-center border ${
+                    done === null
+                      ? 'bg-gray-50 border-gray-100'
+                      : done
+                      ? 'bg-teal-50 border-teal-100'
+                      : 'bg-red-50 border-red-100'
+                  }`}
+                >
+                  <m.Icon className={`w-4 h-4 ${done === null ? 'text-gray-300' : done ? 'text-teal-500' : 'text-red-400'}`} />
+                  <span className={`text-xs font-semibold mt-0.5 ${
+                    done === null ? 'text-gray-400' : done ? 'text-teal-600' : 'text-red-500'
+                  }`}>
+                    {done === null ? '—' : done ? '✓' : '✗'}
+                  </span>
+                  {val ? (
+                    <span className="text-xs text-gray-400 leading-tight mt-0.5">{val}</span>
+                  ) : (
+                    <span className="text-xs text-gray-400 leading-tight mt-0.5 truncate w-full">{m.label}</span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Recent days history */}
+      <div className="border-t border-gray-100 px-4 pb-4 pt-3">
+        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Recent days</p>
+        {memberToday < startDate ? (
+          <p className="text-xs text-gray-400">Challenge has not started yet</p>
+        ) : historyDates.length === 0 ? (
+          <p className="text-xs text-gray-400">No days yet</p>
+        ) : (
+          <div className="overflow-x-auto -mx-1 px-1">
+            <div className="flex gap-2 pb-1 min-w-max">
+              {historyDates.map(date => {
+                const log = logByDate.get(date) ?? null
+                const hasActivity = hasLoggedActivity(log)
+                const complete = isLogComplete(log, challengeType)
+                const n = countMetrics(log, challengeType)
+                const [month, day] = formatDate(date).split(' ')
+                const isToday = date === memberToday
+
+                let tileClass: string
+                let tileContent: string
+
+                if (!hasActivity) {
+                  tileClass = 'bg-gray-100 text-gray-400 border border-gray-200'
+                  tileContent = '—'
+                } else if (complete) {
+                  tileClass = isBusiness ? 'bg-indigo-500 text-white' : 'bg-teal-500 text-white'
+                  tileContent = '✓'
+                } else if (n >= 3) {
+                  tileClass = isBusiness ? 'bg-indigo-100 text-indigo-600 border border-indigo-200' : 'bg-teal-100 text-teal-600 border border-teal-200'
+                  tileContent = String(n)
+                } else {
+                  tileClass = 'bg-amber-100 text-amber-600 border border-amber-200'
+                  tileContent = String(n)
+                }
+
+                return (
+                  <div key={date} className="flex flex-col items-center gap-1 w-10">
+                    <div
+                      title={
+                        !hasActivity
+                          ? `${formatDate(date)}: No log`
+                          : `${formatDate(date)}: ${countAllRequirements(log, challengeType)}/${totalReqs}${complete ? ' — complete' : ''}`
+                      }
+                      className={`w-10 h-10 rounded-lg flex items-center justify-center text-sm font-bold ${tileClass} ${
+                        isToday ? (isBusiness ? 'ring-2 ring-indigo-400 ring-offset-1' : 'ring-2 ring-teal-400 ring-offset-1') : ''
+                      }`}
+                    >
+                      {tileContent}
+                    </div>
+                    <span className="text-xs text-gray-400 leading-none">{month}</span>
+                    <span className="text-xs font-medium text-gray-500 leading-none">{day}</span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

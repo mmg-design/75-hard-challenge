@@ -9,7 +9,7 @@ interface Props {
 
 export default function ProfileStats({ profile, streak, logs }: Props) {
   const activeLogs = logs.filter(hasLoggedActivity)
-  const completedDays = activeLogs.filter(isLogComplete).length
+  const completedDays = activeLogs.filter(l => isLogComplete(l)).length
   const totalLoggedDays = activeLogs.length
   const avgCompletionRate = totalLoggedDays > 0
     ? Math.round((completedDays / totalLoggedDays) * 100)

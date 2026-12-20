@@ -112,7 +112,7 @@ export async function GET(request: Request) {
     }, { status: 500 })
   }
 
-  const startDate: string = settingsRows?.[0]?.start_date ?? '2026-05-19'
+  const startDate: string = settingsRows?.[0]?.start_date ?? '2026-12-22'
   const dayNumber = getDayNumber(startDate)
 
   if (dayNumber <= 0) {

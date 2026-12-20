@@ -1,6 +1,6 @@
 'use client'
 
-import type { DailyLog } from '@/types'
+import type { DailyLog, ChallengeType } from '@/types'
 import { isLogComplete, countMetrics, formatDate, getDatesBetween, hasLoggedActivity } from '@/lib/utils'
 
 interface Props {
@@ -9,20 +9,21 @@ interface Props {
   userId: string
   userName: string
   userPicUrl?: string | null
+  challengeType?: ChallengeType
 }
 
-export default function ContributionGarden({ logs, startDate, userName, userPicUrl }: Props) {
+export default function ContributionGarden({ logs, startDate, userName, userPicUrl, challengeType = 'life' }: Props) {
+  const isBusiness = challengeType === 'business'
   const today = new Date().toLocaleDateString('en-CA')
   const logMap = new Map(
     logs.filter(l => hasLoggedActivity(l)).map(l => [l.log_date, l])
   )
-  const initials = userName.charAt(0)
 
   const challengeDates = today >= startDate ? getDatesBetween(startDate, today) : []
 
   if (challengeDates.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-200 p-4">
+      <div className="bg-white rounded-2xl border border-gray-200 p-4" style={{ boxShadow: 'var(--shadow-card)' }}>
         <div className="flex items-center justify-between mb-1">
           <h3 className="text-sm font-semibold text-gray-700">{userName}&apos;s Activity</h3>
         </div>
@@ -32,13 +33,13 @@ export default function ContributionGarden({ logs, startDate, userName, userPicU
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 p-4">
+    <div className="bg-white rounded-2xl border border-gray-200 p-4" style={{ boxShadow: 'var(--shadow-card)' }}>
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-semibold text-gray-700">{userName}&apos;s Activity</h3>
         <div className="flex items-center gap-3">
           {[
-            { label: 'Complete', color: 'bg-teal-500' },
-            { label: 'Partial', color: 'bg-amber-300' },
+            { label: 'Complete', color: isBusiness ? 'bg-indigo-500' : 'bg-teal-500' },
+            { label: 'Partial', color: 'bg-amber-400' },
             { label: 'No log', color: 'bg-gray-200' },
           ].map(item => (
             <span key={item.label} className="flex items-center gap-1 text-xs text-gray-400">
@@ -52,20 +53,20 @@ export default function ContributionGarden({ logs, startDate, userName, userPicU
       <div className="flex flex-wrap gap-2">
         {challengeDates.map(date => {
           const log = logMap.get(date) ?? null
-          const complete = isLogComplete(log)
-          const metrics = countMetrics(log)
+          const complete = isLogComplete(log, challengeType)
+          const metrics = countMetrics(log, challengeType)
 
           let cellClass: string
           if (!log) {
-            cellClass = 'bg-gray-100 text-gray-300 border border-gray-200'
+            cellClass = 'bg-gray-100 text-gray-400 border border-gray-200'
           } else if (complete) {
-            cellClass = 'bg-teal-500 text-white'
+            cellClass = isBusiness ? 'bg-indigo-500 text-white' : 'bg-teal-500 text-white'
           } else if (metrics >= 3) {
-            cellClass = 'bg-teal-200 text-teal-800'
+            cellClass = isBusiness ? 'bg-indigo-100 text-indigo-600 border border-indigo-200' : 'bg-teal-100 text-teal-600 border border-teal-200'
           } else if (metrics >= 1) {
-            cellClass = 'bg-amber-200 text-amber-800'
+            cellClass = 'bg-amber-100 text-amber-600 border border-amber-200'
           } else {
-            cellClass = 'bg-amber-100 text-amber-700'
+            cellClass = 'bg-amber-50 text-amber-400 border border-amber-100'
           }
 
           const day = new Date(date + 'T00:00:00').getDate()
@@ -75,7 +76,7 @@ export default function ContributionGarden({ logs, startDate, userName, userPicU
               key={date}
               className="flex flex-col items-center gap-0.5"
               title={log
-                ? `${formatDate(date)}: ${metrics}/5 metrics${complete ? ' — day complete' : ''}`
+                ? `${formatDate(date)}: ${metrics}/${isBusiness ? 1 : 5}${complete ? ' — day complete' : ''}`
                 : `${formatDate(date)}: Not logged`}
             >
               <div
@@ -94,7 +95,7 @@ export default function ContributionGarden({ logs, startDate, userName, userPicU
                   <img
                     src={userPicUrl}
                     alt=""
-                    className="absolute inset-0 w-full h-full object-cover rounded-lg opacity-25"
+                    className="absolute inset-0 w-full h-full object-cover rounded-lg opacity-20"
                     aria-hidden="true"
                   />
                 )}

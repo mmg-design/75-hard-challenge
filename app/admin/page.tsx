@@ -67,8 +67,8 @@ export default function AdminPage() {
       setMembers(allMembers)
       setSettings(s)
       setAuditLogs(aLogs)
-      setStartDate(s?.start_date ?? '2026-05-16')
-      setEndDate(s?.end_date ?? '2026-07-29')
+      setStartDate(s?.start_date ?? '2026-12-22')
+      setEndDate(s?.end_date ?? '2027-03-06')
       setLoading(false)
     }
     load()
@@ -103,12 +103,14 @@ export default function AdminPage() {
     const { error } = await upsertDailyLog({
       user_id: manualUserId,
       log_date: manualDate,
+      challenge_type: 'life',
       diet_complete: manualDiet,
       outdoor_workout_complete: manualOutdoor,
       indoor_workout_complete: manualIndoor,
       water_oz: manualWater,
       pages_read: manualPages,
       progress_picture_url: null,
+      outreach_count: 0,
     })
     if (!error) {
       const member = members.find(m => m.id === manualUserId)
