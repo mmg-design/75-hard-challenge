@@ -67,8 +67,8 @@ export default function AdminPage() {
       setMembers(allMembers)
       setSettings(s)
       setAuditLogs(aLogs)
-      setStartDate(s?.start_date ?? '2026-05-19')
-      setEndDate(s?.end_date ?? '2026-07-02')
+      setStartDate(s?.start_date ?? '2026-12-22')
+      setEndDate(s?.end_date ?? '2027-03-06')
       setLoading(false)
     }
     load()
@@ -109,7 +109,6 @@ export default function AdminPage() {
       indoor_workout_complete: manualIndoor,
       water_oz: manualWater,
       pages_read: manualPages,
-      reading_lesson: null,
       progress_picture_url: null,
       outreach_count: 0,
     })

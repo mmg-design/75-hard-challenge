@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
-import { isLogComplete, countMetrics, formatDate, hasReadingLesson, hasLoggedActivity } from '@/lib/utils'
+import { isLogComplete, countMetrics, formatDate } from '@/lib/utils'
 import NavBar from '@/components/NavBar'
 import ProfileStats from '@/components/ProfileStats'
 import ContributionGarden from '@/components/ContributionGarden'
@@ -29,7 +29,7 @@ export default function MemberProfilePage() {
   const [memberProfile, setMemberProfile] = useState<Profile | null>(null)
   const [streak, setStreak] = useState<Streak | null>(null)
   const [logs, setLogs] = useState<DailyLog[]>([])
-  const [startDate, setStartDate] = useState('2026-05-16')
+  const [startDate, setStartDate] = useState('2026-12-22')
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
@@ -56,11 +56,10 @@ export default function MemberProfilePage() {
       if (!mp) { setNotFound(true); setLoading(false); return }
 
       const settings = settingsRows?.[0] as ChallengeSettings | undefined
-      const start = settings?.start_date ?? '2026-05-16'
+      const start = settings?.start_date ?? '2026-12-22'
 
-      // Fetch from the hard-coded floor so logs are never hidden by a wrong start_date in DB
       const { data: logsData } = await supabase
-        .from('daily_logs').select('*').eq('user_id', id).gte('log_date', '2026-05-16')
+        .from('daily_logs').select('*').eq('user_id', id).gte('log_date', start)
         .order('log_date', { ascending: false })
 
       setCurrentProfile(cp as Profile)
@@ -90,9 +89,8 @@ export default function MemberProfilePage() {
     )
   }
 
-  const sortedLogs = [...logs].filter(hasLoggedActivity).sort((a, b) => b.log_date.localeCompare(a.log_date))
+  const sortedLogs = [...logs].sort((a, b) => b.log_date.localeCompare(a.log_date))
   const progressPics = logs.filter(l => l.progress_picture_url).sort((a, b) => b.log_date.localeCompare(a.log_date))
-  const lessons = sortedLogs.filter(l => hasReadingLesson(l))
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -113,28 +111,7 @@ export default function MemberProfilePage() {
           {/* ── Right main content ── */}
           <div className="flex-1 min-w-0 space-y-5">
 
-            <ProfileCalendar logs={logs} startDate={startDate} />
-
-            {lessons.length > 0 && (
-              <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-gray-100">
-                  <h3 className="font-semibold text-gray-900">Reading Lessons</h3>
-                  <p className="text-xs text-gray-400 mt-0.5">Visible on profiles only · newest first</p>
-                </div>
-                <div className="divide-y divide-gray-100">
-                  {lessons.map(log => (
-                    <div key={log.id} className="px-5 py-4">
-                      <p className="text-xs font-semibold text-teal-700 mb-1">
-                        {formatDate(log.log_date)} · {log.pages_read} pages
-                      </p>
-                      <p className="text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">
-                        {log.reading_lesson}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            <ProfileCalendar logs={logs} startDate={startDate} allowEdit={currentProfile.id === memberProfile.id} />
 
             <ContributionGarden
               logs={logs}

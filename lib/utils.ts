@@ -6,7 +6,6 @@ export const TOTAL_DAYS = 75
 export const WATER_GOAL_OZ = 64
 export const WATER_MAX_OZ = 128
 export const READING_GOAL_PAGES = 10
-export const READING_LESSON_MAX_CHARS = 500
 export const OUTREACH_GOAL = 100
 
 export const OUTREACH_TYPES = [
@@ -34,10 +33,6 @@ export function getYesterdayDate(timezone = 'America/Denver'): string {
   const d = new Date(today + 'T12:00:00')
   d.setDate(d.getDate() - 1)
   return d.toLocaleDateString('en-CA')
-}
-
-export function hasReadingLesson(log: DailyLog | null): boolean {
-  return !!log?.reading_lesson?.trim()
 }
 
 /** Count of tracked requirements for a complete day. */
@@ -110,7 +105,6 @@ export function hasLoggedActivity(log: DailyLog | null): boolean {
     log.outdoor_workout_complete ||
     log.water_oz > 0 ||
     log.pages_read > 0 ||
-    hasReadingLesson(log) ||
     hasProgressPicture(log) ||
     log.outreach_count > 0
   )

@@ -34,7 +34,6 @@ create table if not exists public.daily_logs (
   indoor_workout_complete boolean not null default false,
   water_oz integer not null default 0 check (water_oz >= 0 and water_oz <= 128),
   pages_read integer not null default 0 check (pages_read >= 0),
-  reading_lesson text,
   progress_picture_url text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -53,8 +52,8 @@ create table if not exists public.streaks (
 
 create table if not exists public.challenge_settings (
   id uuid primary key default uuid_generate_v4(),
-  start_date date not null default '2026-05-19',
-  end_date date not null default '2026-07-02',
+  start_date date not null default '2026-12-22',
+  end_date date not null default '2027-03-06',
   created_by uuid references public.profiles(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -92,7 +91,7 @@ create table if not exists public.audit_logs (
 -- CHALLENGE SETTINGS SEED
 -- =============================================
 insert into public.challenge_settings (start_date, end_date)
-values ('2026-05-19', '2026-07-02')
+values ('2026-12-22', '2027-03-06')
 on conflict do nothing;
 
 -- =============================================
@@ -256,7 +255,7 @@ begin
   -- Get challenge start date
   select start_date into v_start_date from public.challenge_settings limit 1;
   if v_start_date is null then
-    v_start_date := '2026-05-19';
+    v_start_date := '2026-12-22';
   end if;
 
   -- Count total completed days and find last logged date

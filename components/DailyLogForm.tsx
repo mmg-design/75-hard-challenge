@@ -9,8 +9,6 @@ import {
   WATER_GOAL_OZ,
   WATER_MAX_OZ,
   READING_GOAL_PAGES,
-  READING_LESSON_MAX_CHARS,
-  hasReadingLesson,
   OUTREACH_GOAL,
   OUTREACH_TYPES,
   calcOutreachCount,
@@ -105,9 +103,6 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     existingLog?.pages_read ? String(existingLog.pages_read) : draft?.pages ?? ''
   )
   const pages = parsePagesInput(pagesInput)
-  const [lessonDraft, setLessonDraft] = useState(existingLog?.reading_lesson ?? draft?.lesson ?? '')
-  const [lessonSaved, setLessonSaved] = useState(hasReadingLesson(existingLog))
-  const [savingLesson, setSavingLesson] = useState(false)
   const [picPreview, setPicPreview] = useState<string | null>(existingLog?.progress_picture_url ?? draft?.picUrl ?? null)
   const [picUrl, setPicUrl] = useState<string | null>(existingLog?.progress_picture_url ?? draft?.picUrl ?? null)
   const [uploading, setUploading] = useState(false)
@@ -170,10 +165,9 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     indoor_workout_complete: false,
     water_oz: water,
     pages_read: pages,
-    reading_lesson: lessonSaved ? lessonDraft.trim() || null : null,
     progress_picture_url: picUrl,
     outreach_count: outreachCount,
-  }), [userId, today, challengeType, diet, outdoor, water, pages, lessonSaved, lessonDraft, picUrl, outreachCount])
+  }), [userId, today, challengeType, diet, outdoor, water, pages, picUrl, outreachCount])
 
   const persistLog = useCallback(async (notify = true) => {
     const payload = buildPayload()
@@ -197,10 +191,10 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     if (existingLog) return
     try {
       localStorage.setItem(draftKey, JSON.stringify({
-        diet, outdoor, water, pages: pagesInput, lesson: lessonDraft, picUrl, outreachDetails,
+        diet, outdoor, water, pages: pagesInput, picUrl, outreachDetails,
       }))
     } catch {}
-  }, [diet, outdoor, water, pagesInput, lessonDraft, picUrl, outreachDetails, existingLog, draftKey])
+  }, [diet, outdoor, water, pagesInput, picUrl, outreachDetails, existingLog, draftKey])
 
   useEffect(() => {
     if (submitting || success) return
@@ -210,7 +204,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
       })
     }, 800)
     return () => clearTimeout(timer)
-  }, [diet, outdoor, water, pages, lessonSaved, picUrl, outreachCount, submitting, success, persistLog])
+  }, [diet, outdoor, water, pages, picUrl, outreachCount, submitting, success, persistLog])
 
   const [guidelines, setGuidelines] = useState(initialGuidelines ?? '')
   const [editingDiet, setEditingDiet] = useState(!initialGuidelines)
@@ -225,31 +219,6 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     setSavingDiet(false)
   }
 
-  async function saveLesson() {
-    if (pages < READING_GOAL_PAGES) {
-      setError(`Enter at least ${READING_GOAL_PAGES} pages before saving a lesson.`)
-      return
-    }
-    const trimmed = lessonDraft.trim()
-    if (!trimmed) {
-      setError('Write something before saving, or skip the lesson for now.')
-      return
-    }
-    setSavingLesson(true)
-    setError('')
-    setLessonSaved(true)
-    const payload = { ...buildPayload(), reading_lesson: trimmed }
-    const prev = prevLogRef.current
-    const { data, error: saveError } = await upsertDailyLog(payload)
-    setSavingLesson(false)
-    if (saveError) {
-      setLessonSaved(false)
-      setError('Failed to save lesson. Please try again.')
-    } else if (data) {
-      prevLogRef.current = data
-    }
-  }
-
   const logSnapshot: DailyLog = {
     id: existingLog?.id ?? '',
     user_id: userId,
@@ -262,15 +231,12 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     indoor_workout_complete: false,
     water_oz: water,
     pages_read: pages,
-    reading_lesson: lessonSaved ? lessonDraft.trim() : null,
     progress_picture_url: picUrl,
     outreach_count: outreachCount,
   }
 
   const isComplete = isLogComplete(logSnapshot, challengeType)
   const canSubmit = !uploading && !submitting
-  const showLesson = pages >= READING_GOAL_PAGES
-  const lessonCanSave = lessonDraft.trim().length > 0
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -590,38 +556,11 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
           value={pagesInput}
           onChange={e => {
             setPagesInput(e.target.value)
-            if (parsePagesInput(e.target.value) < READING_GOAL_PAGES) setLessonSaved(false)
           }}
           className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
           placeholder="How many pages did you read?"
         />
         <p className="text-xs text-gray-400">Minimum {READING_GOAL_PAGES} pages to complete reading</p>
-
-        {showLesson && (
-          <div className="pt-2 border-t border-gray-100 space-y-2">
-            <p className="text-sm font-medium text-gray-900">What did you learn from today&apos;s reading?</p>
-            <p className="text-xs text-gray-400">A small insight (optional · visible on your profile only)</p>
-            <textarea
-              value={lessonDraft}
-              onChange={e => { setLessonDraft(e.target.value); setLessonSaved(false) }}
-              maxLength={READING_LESSON_MAX_CHARS}
-              rows={4}
-              placeholder="What did you learn from today's reading?"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 resize-none"
-            />
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-gray-400">{lessonDraft.trim().length}/{READING_LESSON_MAX_CHARS}</span>
-              <button
-                type="button"
-                onClick={saveLesson}
-                disabled={savingLesson || !lessonCanSave}
-                className="text-sm bg-teal-600 text-white font-semibold rounded-lg px-4 py-2 hover:bg-teal-700 disabled:opacity-40 shadow-sm shadow-teal-200 active:scale-95 transition-all"
-              >
-                {savingLesson ? 'Saving…' : lessonSaved ? '✓ Lesson saved' : 'Save lesson'}
-              </button>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Progress picture */}

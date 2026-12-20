@@ -156,7 +156,6 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
         indoor_workout_complete: false,
         water_oz: todayLog?.water_oz ?? 0,
         pages_read: todayLog?.pages_read ?? 0,
-        reading_lesson: todayLog?.reading_lesson ?? null,
         progress_picture_url: todayLog?.progress_picture_url ?? null,
         outreach_count: newTotal,
       })

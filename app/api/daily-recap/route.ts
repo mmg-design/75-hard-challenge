@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
-import { getDayNumber, isLogComplete, hasLoggedActivity } from '@/lib/utils'
+import { getDayNumber } from '@/lib/utils'
 import type { DailyLog, Profile, Streak } from '@/types'
 
 const RECAP_TIMEZONE = 'America/Denver'
@@ -14,6 +14,17 @@ const METRIC_LABELS = [
   'Progress photo',
 ]
 
+function isDayComplete(log: DailyLog): boolean {
+  return (
+    log.diet_complete &&
+    log.outdoor_workout_complete &&
+    log.indoor_workout_complete &&
+    log.water_oz >= 64 &&
+    log.pages_read >= 10 &&
+    !!log.progress_picture_url?.trim()
+  )
+}
+
 function countMetrics(log: DailyLog): number {
   let n = 0
   if (log.diet_complete) n++
@@ -23,6 +34,10 @@ function countMetrics(log: DailyLog): number {
   if (log.pages_read >= 10) n++
   if (log.progress_picture_url?.trim()) n++
   return n
+}
+
+function hasAnyActivity(log: DailyLog): boolean {
+  return countMetrics(log) > 0
 }
 
 function authorizeCron(request: Request): { ok: true } | { ok: false; response: NextResponse } {
@@ -97,7 +112,7 @@ export async function GET(request: Request) {
     }, { status: 500 })
   }
 
-  const startDate: string = settingsRows?.[0]?.start_date ?? '2026-05-19'
+  const startDate: string = settingsRows?.[0]?.start_date ?? '2026-12-22'
   const dayNumber = getDayNumber(startDate)
 
   if (dayNumber <= 0) {
@@ -113,11 +128,11 @@ export async function GET(request: Request) {
     const log = logMap.get(p.id)
     const currentStreak = streakMap.get(p.id)?.current_streak ?? 0
 
-    if (!log || !hasLoggedActivity(log)) {
+    if (!log || !hasAnyActivity(log)) {
       return `❌ *${p.first_name} ${p.last_name}* — Not logged yet`
     }
 
-    if (isLogComplete(log)) {
+    if (isDayComplete(log)) {
       return `✅ *${p.first_name} ${p.last_name}* — All requirements complete  🔥 ${currentStreak}-day streak`
     }
 

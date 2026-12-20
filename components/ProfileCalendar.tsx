@@ -1,12 +1,15 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import type { DailyLog } from '@/types'
 import { countMetrics, formatDate, isLogComplete, hasLoggedActivity } from '@/lib/utils'
 
 interface Props {
   logs: DailyLog[]
   startDate: string
+  /** Pass true when this calendar belongs to the currently logged-in user so they can tap days to log/edit */
+  allowEdit?: boolean
 }
 
 const METRICS = [
@@ -32,7 +35,8 @@ function toDateStr(d: Date): string {
   return d.toLocaleDateString('en-CA')
 }
 
-export default function ProfileCalendar({ logs, startDate }: Props) {
+export default function ProfileCalendar({ logs, startDate, allowEdit = false }: Props) {
+  const router = useRouter()
   const today = new Date()
   const todayStr = toDateStr(today)
 
@@ -59,8 +63,15 @@ export default function ProfileCalendar({ logs, startDate }: Props) {
     setMonth(new Date(year, monthIdx + 1, 1))
   }
 
-  function handleDayClick(dateStr: string) {
-    if (!logMap.has(dateStr)) return
+  function handleDayClick(dateStr: string, isFuture: boolean, isBeforeStart: boolean, hasLog: boolean) {
+    if (isFuture || isBeforeStart) return
+    // Own calendar: any valid past day opens the log form
+    if (allowEdit) {
+      router.push(`/log-progress?date=${dateStr}`)
+      return
+    }
+    // Other member's calendar: only days with a log show the detail panel
+    if (!hasLog) return
     setSelected(prev => (prev === dateStr ? null : dateStr))
   }
 
@@ -70,7 +81,12 @@ export default function ProfileCalendar({ logs, startDate }: Props) {
     <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
       {/* Month nav */}
       <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
-        <h3 className="font-semibold text-gray-900">Calendar</h3>
+        <div>
+          <h3 className="font-semibold text-gray-900">Calendar</h3>
+          {allowEdit && (
+            <p className="text-xs text-gray-400 mt-0.5">Tap any day to log or edit</p>
+          )}
+        </div>
         <div className="flex items-center gap-3">
           <button
             onClick={prevMonth}
@@ -112,13 +128,17 @@ export default function ProfileCalendar({ logs, startDate }: Props) {
             const complete = isLogComplete(log)
             const hasActivity = hasLoggedActivity(log)
 
+            // Clickable: own calendar = any valid past day; other's = only logged days
+            const clickable = !isFuture && !isBeforeStart && (allowEdit || hasActivity)
+
             let bg = 'bg-gray-50'
             let text = 'text-gray-300'
 
             if (!isFuture && !isBeforeStart) {
               if (!hasActivity) {
-                bg = 'bg-gray-50'
-                text = 'text-gray-400'
+                // Own calendar: empty days are tappable (pencil hint)
+                bg = allowEdit ? 'bg-gray-50 hover:bg-teal-50' : 'bg-gray-50'
+                text = allowEdit ? 'text-gray-400' : 'text-gray-400'
               } else if (complete) {
                 bg = isSelected ? 'bg-teal-600' : 'bg-teal-500'
                 text = 'text-white'
@@ -134,14 +154,12 @@ export default function ProfileCalendar({ logs, startDate }: Props) {
               }
             }
 
-            const clickable = hasActivity
-
             const photo = log?.progress_picture_url ?? null
 
             return (
               <button
                 key={dateStr}
-                onClick={() => handleDayClick(dateStr)}
+                onClick={() => handleDayClick(dateStr, isFuture, isBeforeStart, hasActivity)}
                 disabled={!clickable}
                 className={`
                   relative aspect-square rounded-xl flex flex-col items-center justify-center overflow-hidden
@@ -166,6 +184,9 @@ export default function ProfileCalendar({ logs, startDate }: Props) {
                     {complete ? '✓' : `${n}/5`}
                   </span>
                 )}
+                {allowEdit && !hasActivity && !isFuture && !isBeforeStart && (
+                  <span className="relative text-[8px] leading-none mt-0.5 opacity-30">+</span>
+                )}
               </button>
             )
           })}
@@ -186,7 +207,7 @@ export default function ProfileCalendar({ logs, startDate }: Props) {
         </div>
       </div>
 
-      {/* Selected day detail */}
+      {/* Selected day detail — only shown on other members' calendars */}
       {selected && selectedLog && (
         <div className="border-t border-gray-100 px-5 py-4 space-y-3">
           <div className="flex items-center justify-between">
@@ -221,13 +242,6 @@ export default function ProfileCalendar({ logs, startDate }: Props) {
               )
             })}
           </div>
-
-          {selectedLog.reading_lesson?.trim() && (
-            <div className="bg-teal-50 rounded-xl px-4 py-3 border border-teal-100">
-              <p className="text-xs font-semibold text-teal-700 mb-1">Reading lesson</p>
-              <p className="text-sm text-teal-900 leading-relaxed whitespace-pre-wrap">{selectedLog.reading_lesson}</p>
-            </div>
-          )}
 
           {selectedLog.progress_picture_url && (
             <a
