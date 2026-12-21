@@ -172,16 +172,16 @@ function DashboardContent() {
     <div className="min-h-screen" style={{ background: 'var(--color-bg)' }}>
       <NavBar profile={profile} />
 
-      <main className="max-w-4xl mx-auto px-4 py-6 space-y-6">
+      <main className="max-w-4xl mx-auto px-5 pt-8 pb-24 space-y-8">
 
         {/* ── Challenge Tab Switcher ─────────────────────────────────────── */}
-        <div className="bg-white rounded-2xl p-1.5 flex gap-1.5 border border-gray-200" style={{ boxShadow: 'var(--shadow-subtle)' }}>
+        <div className="bg-black/[0.05] rounded-2xl p-1 flex gap-1">
           <button
             onClick={() => { setActiveTab('life'); setTabAnimKey(k => k + 1) }}
-            className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium ${
               isLife
-                ? 'bg-teal-500 text-white'
-                : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                ? 'bg-white text-teal-700 shadow-md'
+                : 'text-gray-500 hover:text-gray-800'
             }`}
           >
             <Dumbbell className="w-4 h-4" />
@@ -189,10 +189,10 @@ function DashboardContent() {
           </button>
           <button
             onClick={() => { setActiveTab('business'); setTabAnimKey(k => k + 1) }}
-            className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-semibold transition-all ${
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium ${
               !isLife
-                ? 'bg-indigo-500 text-white'
-                : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                ? 'bg-white text-indigo-700 shadow-md'
+                : 'text-gray-500 hover:text-gray-800'
             }`}
           >
             <Phone className="w-4 h-4" />
@@ -201,23 +201,21 @@ function DashboardContent() {
         </div>
 
         {/* ── Animated tab content ──────────────────────────────────────── */}
-        <div key={tabAnimKey} className="tab-animate-enter space-y-6">
+        <div key={tabAnimKey} className="tab-animate-enter space-y-8">
 
         {/* ── Challenge Header ──────────────────────────────────────────── */}
-        <div className={`bg-white rounded-2xl border p-5 ${
-          isLife ? 'border-teal-200' : 'border-indigo-200'
-        }`} style={{ boxShadow: 'var(--shadow-card)' }}>
+        <div className="bg-white rounded-3xl p-7" style={{ boxShadow: 'var(--shadow-card)' }}>
           <div className="flex items-start justify-between">
             <div>
-              <h1 className="text-2xl" style={{ fontFamily: 'var(--font-headline)', color: 'var(--color-text)' }}>
+              <h1 className="text-[28px] tracking-tight" style={{ fontFamily: 'var(--font-headline)', color: 'var(--color-text)' }}>
                 {isLife ? '75 Hard — Life' : '75 Hard — Business'}
               </h1>
-              <p className="text-sm text-gray-500 mt-1">
+              <p className="text-[15px] text-gray-500 mt-1.5">
                 {isLife
                   ? 'Diet · Workout · Water · Reading · Progress photo'
                   : 'Rule of 100: 100 outreaches every single day'}
               </p>
-              <p className="text-xs text-gray-400 mt-1">
+              <p className="text-[13px] text-gray-400 mt-1">
                 {started
                   ? `Started ${new Date(startDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} · ${daysLeft} days remaining`
                   : `Starts ${new Date(startDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} · ${daysUntilStart} day${daysUntilStart !== 1 ? 's' : ''} to go`}
@@ -226,21 +224,21 @@ function DashboardContent() {
             <div className="text-right">
               {started ? (
                 <>
-                  <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-0.5">Day</p>
-                  <p className={`text-3xl font-bold leading-none ${isLife ? 'text-teal-500' : 'text-indigo-500'}`} style={{ fontFamily: 'var(--font-headline)' }}>{dayNumber}</p>
-                  <p className="text-xs text-gray-400 mt-0.5">of 75</p>
+                  <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-1">Day</p>
+                  <p className={`text-5xl leading-none tabular-nums ${isLife ? 'text-teal-500' : 'text-indigo-500'}`} style={{ fontFamily: 'var(--font-headline)' }}>{dayNumber}</p>
+                  <p className="text-xs text-gray-400 mt-1.5">of 75</p>
                 </>
               ) : (
                 <>
-                  <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-0.5">Starts in</p>
-                  <p className={`text-3xl font-bold leading-none ${isLife ? 'text-teal-500' : 'text-indigo-500'}`} style={{ fontFamily: 'var(--font-headline)' }}>{daysUntilStart}</p>
-                  <p className="text-xs text-gray-400 mt-0.5">days</p>
+                  <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-1">Starts in</p>
+                  <p className={`text-5xl leading-none tabular-nums ${isLife ? 'text-teal-500' : 'text-indigo-500'}`} style={{ fontFamily: 'var(--font-headline)' }}>{daysUntilStart}</p>
+                  <p className="text-xs text-gray-400 mt-1.5">days</p>
                 </>
               )}
             </div>
           </div>
 
-          <div className="mt-4 flex items-center gap-4 text-sm flex-wrap">
+          <div className="mt-6 flex items-center gap-4 text-sm flex-wrap">
             <div className="flex items-center gap-1.5 text-gray-500">
               <Users className="w-4 h-4 text-gray-400" />
               <span className="font-medium text-gray-700">{activeCount}</span>
@@ -254,7 +252,7 @@ function DashboardContent() {
             {!hasLoggedToday && (
               <button
                 onClick={() => { window.location.href = `/log-progress?track=${activeTab}` }}
-                className={`ml-auto text-white text-sm font-semibold rounded-lg px-4 py-2 transition-colors flex items-center gap-2 ${
+                className={`ml-auto text-white text-sm font-medium rounded-full px-5 py-2.5 flex items-center gap-2 shadow-sm ${
                   isLife ? 'bg-teal-500 hover:bg-teal-600' : 'bg-indigo-500 hover:bg-indigo-600'
                 }`}
               >
@@ -277,14 +275,14 @@ function DashboardContent() {
             )}
           </div>
 
-          <div className="mt-4">
-            <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+          <div className="mt-6">
+            <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all ${isLife ? 'bg-teal-500' : 'bg-indigo-500'}`}
+                className={`h-full rounded-full transition-[width] duration-700 ${isLife ? 'bg-teal-500' : 'bg-indigo-500'}`}
                 style={{ width: `${Math.round((dayNumber / 75) * 100)}%` }}
               />
             </div>
-            <div className="flex justify-between text-xs text-gray-400 mt-1">
+            <div className="flex justify-between text-[11px] text-gray-400 mt-2 tabular-nums">
               <span>Day 1</span>
               <span>Day 75</span>
             </div>
@@ -293,14 +291,14 @@ function DashboardContent() {
 
         {/* ── Members ──────────────────────────────────────────────────── */}
         <div>
-          <div className="flex items-center gap-2 mb-3">
-            <h2 className="text-lg font-semibold text-gray-900">Members</h2>
+          <div className="flex items-center gap-3 mb-4">
+            <h2 className="text-2xl text-gray-900">Members</h2>
             <span className="flex items-center gap-1 text-xs text-gray-400 font-medium">
               <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse inline-block" />
               Live
             </span>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             {sortedMembers.map((member, i) => (
               <MemberCard
                 key={member.id}
@@ -318,7 +316,7 @@ function DashboardContent() {
 
         {/* ── My Activity ──────────────────────────────────────────────── */}
         <div>
-          <h2 className="text-lg font-semibold text-gray-900 mb-3">My Activity</h2>
+          <h2 className="text-2xl text-gray-900 mb-4">My Activity</h2>
           <ContributionGarden
             logs={myLogs}
             startDate={startDate}
@@ -331,7 +329,7 @@ function DashboardContent() {
 
         {/* ── Leaderboard ──────────────────────────────────────────────── */}
         <div>
-          <h2 className="text-lg font-semibold text-gray-900 mb-3">Leaderboard</h2>
+          <h2 className="text-2xl text-gray-900 mb-4">Leaderboard</h2>
           <Leaderboard members={members} challengeType={activeTab} />
         </div>
 
@@ -340,14 +338,14 @@ function DashboardContent() {
 
       <Link
         href="/sign"
-        className="fixed bottom-5 right-5 z-40 flex items-center gap-3 bg-white border border-gray-200 rounded-2xl pl-3 pr-4 py-3 hover:shadow-md hover:border-gray-300 transition-all"
-        style={{ boxShadow: 'var(--shadow-card)' }}
+        className="fixed bottom-5 right-5 z-40 flex items-center gap-3 bg-white/85 backdrop-blur-xl rounded-full pl-2.5 pr-5 py-2.5 hover:-translate-y-0.5"
+        style={{ boxShadow: 'var(--shadow-card-lg)' }}
       >
-        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isLife ? 'bg-teal-100' : 'bg-indigo-100'}`}>
+        <div className={`w-9 h-9 rounded-full flex items-center justify-center ${isLife ? 'bg-teal-100' : 'bg-indigo-100'}`}>
           <PenLine className={`w-4 h-4 ${isLife ? 'text-teal-600' : 'text-indigo-600'}`} />
         </div>
         <div>
-          <p className="text-xs text-gray-400 leading-none mb-0.5">Mastermind</p>
+          <p className="text-[11px] text-gray-400 leading-none mb-1">Mastermind</p>
           <p className="text-sm font-semibold text-gray-900 leading-none">Your Commitment</p>
         </div>
       </Link>

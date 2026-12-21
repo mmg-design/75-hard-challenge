@@ -16,20 +16,20 @@ export default function ProfileStats({ profile, streak, logs }: Props) {
     : 0
 
   const stats = [
-    { label: 'Current Streak', value: `🔥 ${streak?.current_streak ?? 0}`, sub: 'days' },
+    { label: 'Current Streak', value: `${streak?.current_streak ?? 0}`, sub: 'days' },
     { label: 'Longest Streak', value: streak?.longest_streak ?? 0, sub: 'days' },
     { label: 'Days Completed', value: streak?.total_days_completed ?? 0, sub: 'of 75' },
     { label: 'Completion Rate', value: `${avgCompletionRate}%`, sub: 'avg' },
   ]
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 p-5">
+    <div className="bg-white rounded-3xl ring-1 ring-black/[0.05] shadow-md p-5">
       <div className="flex items-start gap-4 mb-5">
         {profile.profile_picture_url ? (
           <img
             src={profile.profile_picture_url}
             alt={profile.first_name}
-            className="w-16 h-16 rounded-full object-cover border-2 border-gray-100"
+            className="w-16 h-16 rounded-full object-cover border-2 border-black/[0.06]"
           />
         ) : (
           <div className="w-16 h-16 rounded-full bg-teal-100 flex items-center justify-center text-2xl font-bold text-teal-700">

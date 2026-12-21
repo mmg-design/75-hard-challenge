@@ -78,9 +78,9 @@ export default function ProfileCalendar({ logs, startDate, allowEdit = false }: 
   const selectedLog = selected ? logMap.get(selected) ?? null : null
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+    <div className="bg-white rounded-3xl ring-1 ring-black/[0.05] shadow-md overflow-hidden">
       {/* Month nav */}
-      <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
+      <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/[0.06]">
         <div>
           <h3 className="font-semibold text-gray-900">Calendar</h3>
           {allowEdit && (
@@ -209,7 +209,7 @@ export default function ProfileCalendar({ logs, startDate, allowEdit = false }: 
 
       {/* Selected day detail — only shown on other members' calendars */}
       {selected && selectedLog && (
-        <div className="border-t border-gray-100 px-5 py-4 space-y-3">
+        <div className="border-t border-black/[0.06] px-5 py-4 space-y-3">
           <div className="flex items-center justify-between">
             <p className="font-semibold text-gray-900 text-sm">{formatDate(selected)}</p>
             <button

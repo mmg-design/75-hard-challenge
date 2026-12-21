@@ -170,16 +170,16 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
   const displayOutreachCount = dbOutreachCount + localOutreachExtra
 
   return (
-    <div className={`bg-white rounded-2xl border transition-all duration-200 overflow-hidden ${
+    <div className={`bg-white rounded-3xl overflow-hidden transition-shadow duration-300 hover:shadow-lg ${
       todayComplete && !missedYesterday
-        ? isBusiness ? 'border-indigo-200' : 'border-teal-200'
-        : 'border-gray-200'
+        ? isBusiness ? 'ring-1 ring-indigo-200' : 'ring-1 ring-teal-200'
+        : ''
     }`} style={{ boxShadow: 'var(--shadow-card)' }}>
 
       <CardConfetti particles={particles} />
 
-      <div className="p-4 pb-3">
-        <div className="flex items-center gap-3">
+      <div className="p-5 pb-4">
+        <div className="flex items-center gap-3.5">
           <div className={`text-xs font-bold w-5 text-center shrink-0 ${rank <= 3 ? (isBusiness ? 'text-indigo-500' : 'text-teal-600') : 'text-gray-400'}`}>
             #{rank}
           </div>
@@ -189,10 +189,10 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
               <img
                 src={member.profile_picture_url}
                 alt={member.first_name}
-                className="w-11 h-11 rounded-full object-cover border-2 border-gray-100 hover:opacity-90 transition-opacity"
+                className="w-12 h-12 rounded-full object-cover ring-1 ring-black/10 hover:opacity-90"
               />
             ) : (
-              <div className={`w-11 h-11 rounded-full flex items-center justify-center text-base font-bold ${
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center text-base font-semibold ${
                 isBusiness ? 'bg-indigo-100 text-indigo-600' : 'bg-teal-100 text-teal-700'
               }`}>
                 {member.first_name[0]}
@@ -209,7 +209,7 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
 
           <div className="flex-1 min-w-0">
             <Link href={`/profile/${member.id}`} className="hover:underline">
-              <p className="font-semibold text-gray-900 text-sm truncate">
+              <p className="font-semibold text-gray-900 text-[15px] tracking-tight truncate">
                 {member.first_name} {member.last_name}
                 {isOwnCard && <span className="ml-1.5 text-xs font-normal text-gray-400">you</span>}
               </p>
@@ -230,10 +230,10 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
           {!isOwnCard && (
             <Link
               href={`/profile/${member.id}`}
-              className={`shrink-0 text-xs font-semibold rounded-lg px-3 py-1.5 transition-colors border ${
+              className={`shrink-0 text-xs font-medium rounded-full px-3.5 py-1.5 ${
                 isBusiness
-                  ? 'bg-indigo-50 text-indigo-600 border-indigo-200 hover:bg-indigo-100'
-                  : 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100'
+                  ? 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'
+                  : 'bg-teal-50 text-teal-700 hover:bg-teal-100'
               }`}
             >
               View →
@@ -244,8 +244,8 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
           )}
         </div>
 
-        <div className="mt-3 ml-8">
-          <div className="flex justify-between text-xs text-gray-400 mb-1">
+        <div className="mt-4 ml-8">
+          <div className="flex justify-between text-xs text-gray-400 mb-1.5 tabular-nums">
             <span>{totalCompleted}/75 days complete</span>
             <span>{progressPct}%</span>
           </div>
@@ -256,9 +256,9 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
       </div>
 
       {/* Today's metrics */}
-      <div className="px-4 pb-3">
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">
+      <div className="px-5 pb-5">
+        <div className="flex items-center justify-between mb-2.5">
+          <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-[0.08em]">
             Today · {formatDate(memberToday)}
           </span>
           {(todayHasActivity || localOutreachExtra > 0) ? (
@@ -276,12 +276,12 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
 
         {isBusiness ? (
           /* Business track: outreach count + per-type breakdown / inline logging */
-          <div className="space-y-2">
+          <div className="space-y-3">
             {/* Total progress bar */}
-            <div className="bg-gray-50 rounded-lg p-3 border border-gray-100">
+            <div className="bg-gray-50 rounded-2xl p-3.5">
               <div className="flex items-center justify-between mb-1">
                 <p className="text-xs text-gray-400">Outreaches today</p>
-                <p className={`text-base font-bold ${displayOutreachCount >= OUTREACH_GOAL ? 'text-indigo-500' : 'text-gray-800'}`}>
+                <p className={`text-base font-semibold tabular-nums ${displayOutreachCount >= OUTREACH_GOAL ? 'text-indigo-500' : 'text-gray-800'}`}>
                   {displayOutreachCount} / {OUTREACH_GOAL}
                 </p>
               </div>
@@ -294,7 +294,7 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
             </div>
 
             {/* Per-type breakdown */}
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-4 gap-2">
               {OUTREACH_TYPES.map(type => {
                 const Icon = OUTREACH_ICON_MAP[type.key]
                 const localCount = localDetails[type.key] ?? 0
@@ -304,10 +304,10 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
                   <button
                     key={type.key}
                     onClick={(e) => incrementOutreach(type.key, e)}
-                    className={`flex flex-col items-center rounded-xl py-2 px-1 text-center border transition-all active:scale-95 select-none ${
+                    className={`flex flex-col items-center rounded-2xl py-2.5 px-1 text-center transition-all active:scale-95 select-none ${
                       hasAny
-                        ? 'bg-indigo-50 border-indigo-200 hover:bg-indigo-100'
-                        : 'bg-gray-50 border-gray-100 hover:bg-gray-100'
+                        ? 'bg-indigo-50 ring-1 ring-indigo-200 hover:bg-indigo-100'
+                        : 'bg-gray-50 hover:bg-gray-100'
                     }`}
                     title={`+1 ${type.label}${type.points > 1 ? ` (${type.points}pts)` : ''}`}
                   >
@@ -321,7 +321,7 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
                   /* Other member: read-only */
                   <div
                     key={type.key}
-                    className="flex flex-col items-center rounded-xl py-2 px-1 text-center border bg-gray-50 border-gray-100"
+                    className="flex flex-col items-center rounded-2xl py-2.5 px-1 text-center bg-gray-50"
                   >
                     {Icon && <Icon className="w-3.5 h-3.5 mb-0.5 text-gray-300" />}
                     <span className="text-xs font-bold leading-none text-gray-400">—</span>
@@ -336,19 +336,19 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
           </div>
         ) : (
           /* Life track: 5 metric tiles */
-          <div className="grid grid-cols-5 gap-1">
+          <div className="grid grid-cols-5 gap-2">
             {LIFE_METRICS.map(m => {
               const done = todayHasActivity && todayLog ? m.done(todayLog) : null
               const val = todayHasActivity && todayLog ? m.value(todayLog) : ''
               return (
                 <div
                   key={m.key}
-                  className={`flex flex-col items-center rounded-lg py-1.5 px-0.5 text-center border ${
+                  className={`flex flex-col items-center rounded-2xl py-2.5 px-0.5 text-center ${
                     done === null
-                      ? 'bg-gray-50 border-gray-100'
+                      ? 'bg-gray-50'
                       : done
-                      ? 'bg-teal-50 border-teal-100'
-                      : 'bg-red-50 border-red-100'
+                      ? 'bg-teal-50'
+                      : 'bg-red-50'
                   }`}
                 >
                   <m.Icon className={`w-4 h-4 ${done === null ? 'text-gray-300' : done ? 'text-teal-500' : 'text-red-400'}`} />
@@ -370,8 +370,8 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
       </div>
 
       {/* Recent days history */}
-      <div className="border-t border-gray-100 px-4 pb-4 pt-3">
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Recent days</p>
+      <div className="border-t border-black/[0.06] px-5 pb-5 pt-4">
+        <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-2">Recent days</p>
         {memberToday < startDate ? (
           <p className="text-xs text-gray-400">Challenge has not started yet</p>
         ) : historyDates.length === 0 ? (
@@ -391,7 +391,7 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
                 let tileContent: string
 
                 if (!hasActivity) {
-                  tileClass = 'bg-gray-100 text-gray-400 border border-gray-200'
+                  tileClass = 'bg-gray-100 text-gray-400 border border-black/[0.08]'
                   tileContent = '—'
                 } else if (complete) {
                   tileClass = isBusiness ? 'bg-indigo-500 text-white' : 'bg-teal-500 text-white'

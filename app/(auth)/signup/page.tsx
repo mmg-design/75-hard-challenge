@@ -97,10 +97,9 @@ export default function SignupPage() {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-8">
       <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <div className="text-4xl mb-2">🔥</div>
-          <h1 className="text-2xl font-bold text-gray-900">Join the Challenge</h1>
-          <p className="text-gray-500 text-sm mt-1">
+        <div className="text-center mb-10">
+          <h1 className="text-4xl text-gray-900 tracking-tight">Join the Challenge</h1>
+          <p className="text-gray-500 text-[15px] mt-2">
             {step === 'code' && 'Enter your invite code to get started'}
             {step === 'account' && 'Create your account'}
             {step === 'profile' && 'Set up your profile'}
@@ -123,7 +122,7 @@ export default function SignupPage() {
           ))}
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+        <div className="bg-white rounded-3xl ring-1 ring-black/[0.05] shadow-md p-8">
           {error && (
             <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2 mb-4">
               {error}
@@ -134,21 +133,21 @@ export default function SignupPage() {
           {step === 'code' && (
             <form onSubmit={handleCodeSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Invite Code</label>
+                <label className="block text-[13px] font-medium text-gray-600 mb-1.5">Invite Code</label>
                 <input
                   type="text"
                   value={inviteCode}
                   onChange={e => setInviteCode(e.target.value)}
                   required
                   autoFocus
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] uppercase tracking-widest focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
                   placeholder="XXXXXXXXXX"
                 />
                 <p className="text-xs text-gray-400 mt-1">Get this code from your group admin</p>
               </div>
               <button
                 type="submit"
-                className="w-full bg-teal-600 text-white font-semibold rounded-lg py-3 text-sm hover:bg-teal-700 transition-colors"
+                className="w-full bg-gray-900 text-white font-medium rounded-xl py-3 text-[15px] hover:bg-black"
               >
                 Continue
               </button>
@@ -159,25 +158,25 @@ export default function SignupPage() {
           {step === 'account' && (
             <form onSubmit={handleAccountSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                <label className="block text-[13px] font-medium text-gray-600 mb-1.5">Email</label>
                 <input
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   required
                   autoFocus
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
                   placeholder="you@example.com"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                <label className="block text-[13px] font-medium text-gray-600 mb-1.5">Password</label>
                 <input
                   type="password"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   required
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
                   placeholder="Min. 8 characters"
                 />
               </div>
@@ -185,13 +184,13 @@ export default function SignupPage() {
                 <button
                   type="button"
                   onClick={() => setStep('code')}
-                  className="flex-1 border border-gray-300 text-gray-700 font-semibold rounded-lg py-3 text-sm hover:bg-gray-50 transition-colors"
+                  className="flex-1 bg-black/[0.05] text-gray-800 font-medium rounded-xl py-3 text-[15px] hover:bg-black/[0.08]"
                 >
                   Back
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 bg-teal-600 text-white font-semibold rounded-lg py-3 text-sm hover:bg-teal-700 transition-colors"
+                  className="flex-1 bg-gray-900 text-white font-medium rounded-xl py-3 text-[15px] hover:bg-black"
                 >
                   Continue
                 </button>
@@ -235,29 +234,29 @@ export default function SignupPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
+                  <label className="block text-[13px] font-medium text-gray-600 mb-1.5">First Name</label>
                   <input
                     type="text"
                     value={firstName}
                     onChange={e => setFirstName(e.target.value)}
                     required
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
+                  <label className="block text-[13px] font-medium text-gray-600 mb-1.5">Last Name</label>
                   <input
                     type="text"
                     value={lastName}
                     onChange={e => setLastName(e.target.value)}
                     required
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-[13px] font-medium text-gray-600 mb-1.5">
                   Bio / Tagline <span className="text-gray-400 font-normal">(optional)</span>
                 </label>
                 <input
@@ -265,18 +264,18 @@ export default function SignupPage() {
                   value={bio}
                   onChange={e => setBio(e.target.value)}
                   maxLength={100}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
                   placeholder="e.g. Entrepreneur. Dad. Daily runner."
                 />
                 <p className="text-xs text-gray-400 text-right mt-0.5">{bio.length}/100</p>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Timezone</label>
+                <label className="block text-[13px] font-medium text-gray-600 mb-1.5">Timezone</label>
                 <select
                   value={timezone}
                   onChange={e => setTimezone(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white"
+                  className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400 bg-white"
                 >
                   {TIMEZONES.map(tz => (
                     <option key={tz} value={tz}>{tz.replace(/_/g, ' ')}</option>
@@ -288,14 +287,14 @@ export default function SignupPage() {
                 <button
                   type="button"
                   onClick={() => setStep('account')}
-                  className="flex-1 border border-gray-300 text-gray-700 font-semibold rounded-lg py-3 text-sm hover:bg-gray-50 transition-colors"
+                  className="flex-1 bg-black/[0.05] text-gray-800 font-medium rounded-xl py-3 text-[15px] hover:bg-black/[0.08]"
                 >
                   Back
                 </button>
                 <button
                   type="submit"
                   disabled={loading || !profileFile}
-                  className="flex-1 bg-teal-600 text-white font-semibold rounded-lg py-3 text-sm hover:bg-teal-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="flex-1 bg-gray-900 text-white font-medium rounded-xl py-3 text-[15px] hover:bg-black disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {loading ? 'Creating account…' : 'Join the Challenge'}
                 </button>

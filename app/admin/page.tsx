@@ -139,7 +139,7 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <NavBar profile={currentProfile} />
-      <main className="max-w-3xl mx-auto px-4 py-6">
+      <main className="max-w-3xl mx-auto px-5 pt-8 pb-24">
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-gray-900">Admin Panel</h1>
           <p className="text-sm text-gray-400 mt-0.5">Only visible to you, Andy</p>
@@ -170,7 +170,7 @@ export default function AdminPage() {
         {tab === 'members' && (
           <div className="space-y-3">
             {members.map(member => (
-              <div key={member.id} className="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3">
+              <div key={member.id} className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm p-4 flex items-center gap-3">
                 {member.profile_picture_url ? (
                   <img src={member.profile_picture_url} alt={member.first_name} className="w-10 h-10 rounded-full object-cover" />
                 ) : (
@@ -192,7 +192,7 @@ export default function AdminPage() {
                   {!member.is_admin && (
                     <button
                       onClick={() => handleToggleActive(member)}
-                      className="text-xs text-gray-500 hover:text-red-500 border border-gray-200 rounded-lg px-2 py-1 hover:border-red-200 transition-colors"
+                      className="text-xs text-gray-500 hover:text-red-500 border border-black/[0.08] rounded-lg px-2 py-1 hover:border-red-200 transition-colors"
                     >
                       {member.is_active ? 'Deactivate' : 'Reactivate'}
                     </button>
@@ -205,25 +205,25 @@ export default function AdminPage() {
 
         {/* Settings tab */}
         {tab === 'settings' && (
-          <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
+          <div className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm p-5 space-y-4">
             <h3 className="font-semibold text-gray-900">Challenge Dates</h3>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+                <label className="block text-[13px] font-medium text-gray-600 mb-1.5">Start Date</label>
                 <input
                   type="date"
                   value={startDate}
                   onChange={e => setStartDate(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+                <label className="block text-[13px] font-medium text-gray-600 mb-1.5">End Date</label>
                 <input
                   type="date"
                   value={endDate}
                   onChange={e => setEndDate(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
                 />
               </div>
             </div>
@@ -242,16 +242,16 @@ export default function AdminPage() {
 
         {/* Manual Log tab */}
         {tab === 'manual-log' && (
-          <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
+          <div className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm p-5 space-y-4">
             <h3 className="font-semibold text-gray-900">Log a Day for a Member</h3>
             <p className="text-xs text-gray-400">Use this if a member forgot to log and asked you to do it for them.</p>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Member</label>
+              <label className="block text-[13px] font-medium text-gray-600 mb-1.5">Member</label>
               <select
                 value={manualUserId}
                 onChange={e => setManualUserId(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white"
+                className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400 bg-white"
               >
                 <option value="">Select a member…</option>
                 {members.map(m => (
@@ -261,12 +261,12 @@ export default function AdminPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
+              <label className="block text-[13px] font-medium text-gray-600 mb-1.5">Date</label>
               <input
                 type="date"
                 value={manualDate}
                 onChange={e => setManualDate(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
               />
             </div>
 
@@ -290,24 +290,24 @@ export default function AdminPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Water (oz)</label>
+                <label className="block text-[13px] font-medium text-gray-600 mb-1.5">Water (oz)</label>
                 <input
                   type="number"
                   min={0}
                   max={64}
                   value={manualWater}
                   onChange={e => setManualWater(Number(e.target.value))}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Pages read</label>
+                <label className="block text-[13px] font-medium text-gray-600 mb-1.5">Pages read</label>
                 <input
                   type="number"
                   min={0}
                   value={manualPages}
                   onChange={e => setManualPages(Number(e.target.value))}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
                 />
               </div>
             </div>
@@ -324,15 +324,15 @@ export default function AdminPage() {
 
         {/* Audit log tab */}
         {tab === 'logs' && (
-          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-            <div className="px-4 py-3 border-b border-gray-100">
+          <div className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm overflow-hidden">
+            <div className="px-4 py-3 border-b border-black/[0.06]">
               <h3 className="font-semibold text-gray-900">Audit Log</h3>
               <p className="text-xs text-gray-400">Last 100 admin actions</p>
             </div>
             {auditLogs.length === 0 ? (
               <p className="text-sm text-gray-400 px-4 py-6 text-center">No admin actions yet</p>
             ) : (
-              <div className="divide-y divide-gray-100">
+              <div className="divide-y divide-black/[0.06]">
                 {auditLogs.map((log: any) => (
                   <div key={log.id} className="px-4 py-3 text-sm">
                     <div className="flex items-baseline justify-between gap-2">

@@ -95,7 +95,7 @@ export default function MemberProfilePage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <NavBar profile={currentProfile} />
-      <main className="max-w-6xl mx-auto px-4 py-6">
+      <main className="max-w-6xl mx-auto px-5 pt-8 pb-24">
 
         <Link href="/" className="inline-flex items-center gap-1 text-sm text-teal-600 hover:underline mb-5 block">
           ← Dashboard
@@ -122,8 +122,8 @@ export default function MemberProfilePage() {
             />
 
             {/* Day-by-day log history */}
-            <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between">
+            <div className="bg-white rounded-3xl ring-1 ring-black/[0.05] shadow-md overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
                 <div>
                   <h3 className="font-semibold text-gray-900">Daily Log History</h3>
                   <p className="text-xs text-gray-400 mt-0.5">{sortedLogs.length} day{sortedLogs.length !== 1 ? 's' : ''} logged</p>
@@ -138,7 +138,7 @@ export default function MemberProfilePage() {
               {sortedLogs.length === 0 ? (
                 <p className="px-5 py-6 text-sm text-gray-400 text-center">No days logged yet.</p>
               ) : (
-                <div className="divide-y divide-gray-100">
+                <div className="divide-y divide-black/[0.06]">
                   {sortedLogs.map(log => {
                     const complete = isLogComplete(log)
                     const metrics = countMetrics(log)
@@ -191,8 +191,8 @@ export default function MemberProfilePage() {
 
             {/* Progress photo gallery */}
             {progressPics.length > 0 && (
-              <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between">
+              <div className="bg-white rounded-3xl ring-1 ring-black/[0.05] shadow-md overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
                   <div>
                     <h3 className="font-semibold text-gray-900">Progress Photos</h3>
                     <p className="text-xs text-gray-400 mt-0.5">{progressPics.length} photos · newest first</p>

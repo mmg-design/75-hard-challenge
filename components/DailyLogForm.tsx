@@ -302,13 +302,13 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     return (
       <>
         <ConfettiLayer particles={particles} />
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-8">
           {error && (
             <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">{error}</div>
           )}
 
           {/* Progress card */}
-          <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-md space-y-4">
+          <div className="bg-white rounded-3xl ring-1 ring-black/[0.05] shadow-md p-6 space-y-5">
             <div className="flex items-center gap-3">
               <div className="p-2.5 bg-indigo-50 rounded-xl">
                 <TrendingUp size={22} className="text-indigo-600" />
@@ -350,7 +350,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
                     className={`relative bg-white rounded-2xl border p-4 shadow-sm transition-all duration-150 ${
                       isActive
                         ? 'border-indigo-300 shadow-indigo-100 shadow-md bg-indigo-50/40'
-                        : 'border-gray-200 hover:border-indigo-200 hover:shadow-md'
+                        : 'border-black/[0.08] hover:border-indigo-200 hover:shadow-md'
                     }`}
                   >
                     <div className="flex items-start justify-between mb-3">
@@ -392,7 +392,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
 
           {/* Breakdown summary */}
           {hasBreakdown && (
-            <div className="bg-gray-50 rounded-xl border border-gray-200 p-4 space-y-2">
+            <div className="bg-gray-50 rounded-xl border border-black/[0.08] p-4 space-y-2">
               <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">Today&apos;s breakdown</p>
               {OUTREACH_TYPES.filter(t => (outreachDetails[t.key] ?? 0) > 0).map(t => {
                 const Icon = OUTREACH_ICON_MAP[t.key] ?? Mail
@@ -410,7 +410,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
                   </div>
                 )
               })}
-              <div className="border-t border-gray-200 pt-2 mt-2 flex justify-between font-bold text-sm">
+              <div className="border-t border-black/[0.08] pt-2 mt-2 flex justify-between font-bold text-sm">
                 <span className="text-gray-700">Total</span>
                 <span className="text-indigo-700">{outreachCount} pts</span>
               </div>
@@ -435,13 +435,13 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
 
   // ── Life track form ──────────────────────────────────────────────────────────
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-8">
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">{error}</div>
       )}
 
       {/* Diet */}
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+      <div className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm overflow-hidden shadow-sm">
         {editingDiet ? (
           <div className="px-4 pt-3 pb-3 bg-teal-50 border-b border-teal-100 space-y-2">
             <p className="text-xs font-semibold text-teal-700">Your Diet Guidelines</p>
@@ -493,8 +493,8 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
       </div>
 
       {/* Workout (single) */}
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-        <div className="px-4 py-3 border-b border-gray-100 flex items-center gap-2">
+      <div className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm overflow-hidden shadow-sm">
+        <div className="px-4 py-3 border-b border-black/[0.06] flex items-center gap-2">
           <Dumbbell size={15} className="text-gray-500" />
           <div>
             <p className="font-medium text-gray-900 text-sm">Workout</p>
@@ -509,7 +509,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
       </div>
 
       {/* Water */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3 shadow-sm">
+      <div className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm p-4 space-y-3 shadow-sm">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
             <Droplets size={15} className="text-teal-500" />
@@ -539,7 +539,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
       </div>
 
       {/* Reading */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3 shadow-sm">
+      <div className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm p-4 space-y-3 shadow-sm">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
             <BookOpen size={15} className="text-teal-500" />
@@ -557,14 +557,14 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
           onChange={e => {
             setPagesInput(e.target.value)
           }}
-          className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+          className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
           placeholder="How many pages did you read?"
         />
         <p className="text-xs text-gray-400">Minimum {READING_GOAL_PAGES} pages to complete reading</p>
       </div>
 
       {/* Progress picture */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3 shadow-sm">
+      <div className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm p-4 space-y-3 shadow-sm">
         <div className="flex items-center gap-2">
           <Camera size={15} className="text-teal-500" />
           <div>

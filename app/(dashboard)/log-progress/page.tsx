@@ -65,7 +65,7 @@ export default function LogProgressPage() {
   return (
     <div className="min-h-screen" style={{ background: 'var(--color-bg)' }}>
       <NavBar profile={profile} />
-      <main className="max-w-lg mx-auto px-4 py-6">
+      <main className="max-w-lg mx-auto px-5 pt-8 pb-24">
 
         {/* Page header */}
         <div className="mb-5">

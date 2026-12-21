@@ -23,9 +23,9 @@ export default function ContributionGarden({ logs, startDate, userName, userPicU
 
   if (challengeDates.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-200 p-4" style={{ boxShadow: 'var(--shadow-card)' }}>
+      <div className="bg-white rounded-3xl p-6" style={{ boxShadow: 'var(--shadow-card)' }}>
         <div className="flex items-center justify-between mb-1">
-          <h3 className="text-sm font-semibold text-gray-700">{userName}&apos;s Activity</h3>
+          <h3 className="text-[15px] font-semibold text-gray-900">{userName}&apos;s Activity</h3>
         </div>
         <p className="text-sm text-gray-400">Challenge begins {formatDate(startDate)}</p>
       </div>
@@ -33,9 +33,9 @@ export default function ContributionGarden({ logs, startDate, userName, userPicU
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 p-4" style={{ boxShadow: 'var(--shadow-card)' }}>
+    <div className="bg-white rounded-3xl p-6" style={{ boxShadow: 'var(--shadow-card)' }}>
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-semibold text-gray-700">{userName}&apos;s Activity</h3>
+        <h3 className="text-[15px] font-semibold text-gray-900">{userName}&apos;s Activity</h3>
         <div className="flex items-center gap-3">
           {[
             { label: 'Complete', color: isBusiness ? 'bg-indigo-500' : 'bg-teal-500' },
@@ -50,7 +50,7 @@ export default function ContributionGarden({ logs, startDate, userName, userPicU
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2.5">
         {challengeDates.map(date => {
           const log = logMap.get(date) ?? null
           const complete = isLogComplete(log, challengeType)
@@ -58,7 +58,7 @@ export default function ContributionGarden({ logs, startDate, userName, userPicU
 
           let cellClass: string
           if (!log) {
-            cellClass = 'bg-gray-100 text-gray-400 border border-gray-200'
+            cellClass = 'bg-gray-100 text-gray-400 border border-black/[0.08]'
           } else if (complete) {
             cellClass = isBusiness ? 'bg-indigo-500 text-white' : 'bg-teal-500 text-white'
           } else if (metrics >= 3) {
@@ -80,7 +80,7 @@ export default function ContributionGarden({ logs, startDate, userName, userPicU
                 : `${formatDate(date)}: Not logged`}
             >
               <div
-                className={`relative w-9 h-9 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${cellClass}`}
+                className={`relative w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${cellClass}`}
               >
                 {!log ? (
                   <span className="text-[10px]">—</span>
