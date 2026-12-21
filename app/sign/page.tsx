@@ -177,11 +177,11 @@ export default function SignPage() {
               <p className="font-bold text-base text-gray-900 uppercase tracking-wide">
                 75 Hard Challenge Mastermind Accountability Agreement
               </p>
-              <p className="text-xs text-gray-500">Effective Date: December 22, 2026</p>
+              <p className="text-xs text-gray-500">Effective Date: December 28, 2026</p>
             </div>
 
             <p>
-              This 75 Hard Challenge Mastermind Accountability Agreement (the <span className="font-semibold">"Agreement"</span>) is entered into as of December 22, 2026 by and among the following individuals (each a <span className="font-semibold">"Member,"</span> collectively the <span className="font-semibold">"Members"</span>):
+              This 75 Hard Challenge Mastermind Accountability Agreement (the <span className="font-semibold">"Agreement"</span>) is entered into as of December 28, 2026 by and among the following individuals (each a <span className="font-semibold">"Member,"</span> collectively the <span className="font-semibold">"Members"</span>):
             </p>
 
             <ul className="list-none pl-4 space-y-0.5 text-gray-900 font-medium">
@@ -191,7 +191,7 @@ export default function SignPage() {
             <p className="uppercase font-semibold text-gray-500 text-xs tracking-wider">Recitals</p>
 
             <p>
-              WHEREAS, the Members desire to undertake the 75 Hard Challenge (the <span className="font-semibold">"Challenge"</span>) as a unified accountability group, running two parallel tracks, a Life Track and a Business Track, commencing Monday, December 22, 2026 (the <span className="font-semibold">"Start Date"</span>) and concluding on Saturday, March 6, 2027, upon the completion of seventy-five (75) consecutive days; and
+              WHEREAS, the Members desire to undertake the 75 Hard Challenge (the <span className="font-semibold">"Challenge"</span>) as a unified accountability group, running two parallel tracks, a Life Track and a Business Track, commencing Monday, December 28, 2026 (the <span className="font-semibold">"Start Date"</span>) and concluding on Friday, March 12, 2027, upon the completion of seventy-five (75) consecutive days; and
             </p>
             <p>
               WHEREAS, the Members wish to establish binding financial consequences to incentivize full compliance with the Challenge requirements;
@@ -282,7 +282,7 @@ export default function SignPage() {
             </p>
 
             <div className="pt-2 border-t border-black/[0.08] text-xs text-gray-400 text-center">
-              75 Hard Challenge Mastermind Accountability Agreement · Effective December 22, 2026
+              75 Hard Challenge Mastermind Accountability Agreement · Effective December 28, 2026
             </div>
           </div>
         </div>
@@ -291,7 +291,7 @@ export default function SignPage() {
         {justSigned ? (
           <div className="bg-teal-50 border border-teal-200 rounded-2xl p-6 text-center">
             <p className="font-bold text-teal-800 text-base">Your signature has been recorded.</p>
-            <p className="text-sm text-teal-700 mt-1">You are now bound to the terms of this agreement. Next, create your profile to begin on December 22.</p>
+            <p className="text-sm text-teal-700 mt-1">You are now bound to the terms of this agreement. Next, create your profile to begin on December 28.</p>
             <div className="mt-4 flex flex-col sm:flex-row gap-2 justify-center">
               <Link href="/signup" className="bg-gray-900 text-white font-semibold rounded-lg px-5 py-2.5 text-sm hover:bg-gray-800 transition-colors">
                 Create your profile

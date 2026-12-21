@@ -93,8 +93,8 @@ export async function GET(request: Request) {
     }, { status: 500 })
   }
 
-  const startDate: string = settingsRows?.[0]?.start_date ?? '2026-12-22'
-  const endDate: string = settingsRows?.[0]?.end_date ?? '2027-03-06'
+  const startDate: string = settingsRows?.[0]?.start_date ?? '2026-12-28'
+  const endDate: string = settingsRows?.[0]?.end_date ?? '2027-03-12'
 
   // The recap covers "yesterday" in the default timezone, so it reflects a finished day.
   // ?date=YYYY-MM-DD overrides it (useful for testing).
