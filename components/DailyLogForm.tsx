@@ -504,12 +504,12 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
           <Dumbbell size={15} className="text-gray-500" />
           <div>
             <p className="font-medium text-gray-900 text-sm">Workout</p>
-            <p className="text-xs text-gray-400">One outdoor 45-minute workout required</p>
+            <p className="text-xs text-gray-400">One 45-minute workout required (indoors or outdoors)</p>
           </div>
         </div>
         <label className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors">
           <input type="checkbox" checked={outdoor} onChange={e => setOutdoor(e.target.checked)} className="w-5 h-5 rounded accent-teal-600" />
-          <p className="font-medium text-gray-800 text-sm">Outdoor 45-minute workout</p>
+          <p className="font-medium text-gray-800 text-sm">45-minute workout</p>
           {outdoor && <CheckCircle2 size={18} className="ml-auto text-teal-600" />}
         </label>
       </div>

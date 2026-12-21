@@ -207,7 +207,7 @@ export default function SignPage() {
             <p className="font-semibold text-gray-900">Life Track</p>
             <div className="pl-4 space-y-1.5">
               <p>(a) Follow a structured diet of the Member's choosing, with zero cheat meals and zero alcohol consumption;</p>
-              <p>(b) Complete one (1) 45-minute workout, which must take place entirely outdoors;</p>
+              <p>(b) Complete one (1) 45-minute workout, which may take place indoors or outdoors;</p>
               <p>(c) Consume a minimum of one-half (½) gallon (64 fluid ounces) of water;</p>
               <p>(d) Read a minimum of ten (10) pages of a non-fiction or educational book;</p>
               <p>(e) Take and upload one (1) daily progress photograph through the Challenge application.</p>
