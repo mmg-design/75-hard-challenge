@@ -3,17 +3,20 @@
 import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
-import { getProfile, getStreak, getUserLogs, uploadProfilePicture, updateProfile } from '@/lib/db'
+import { getProfile, getUserLogs, uploadProfilePicture, updateProfile } from '@/lib/db'
 import { getChallengeSettings } from '@/lib/db'
 import { isLogComplete, formatDate, TIMEZONES } from '@/lib/utils'
 import NavBar from '@/components/NavBar'
 import ProfileStats from '@/components/ProfileStats'
-import type { Profile, Streak, DailyLog, ChallengeSettings } from '@/types'
+import TrackToggle from '@/components/TrackToggle'
+import Link from 'next/link'
+import type { Profile, Streak, DailyLog, ChallengeSettings, ChallengeType } from '@/types'
 
 export default function MyProfilePage() {
   const router = useRouter()
   const [profile, setProfile] = useState<Profile | null>(null)
-  const [streak, setStreak] = useState<Streak | null>(null)
+  const [streaks, setStreaks] = useState<Streak[]>([])
+  const [track, setTrack] = useState<ChallengeType>('life')
   const [logs, setLogs] = useState<DailyLog[]>([])
   const [editing, setEditing] = useState(false)
   const [bio, setBio] = useState('')
@@ -32,14 +35,14 @@ export default function MyProfilePage() {
       if (!user) { router.push('/login'); return }
       const [p, s, settings] = await Promise.all([
         getProfile(user.id),
-        getStreak(user.id),
+        supabase.from('streaks').select('*').eq('user_id', user.id).then(r => (r.data ?? []) as Streak[]),
         getChallengeSettings(),
       ])
       if (!p) { router.push('/login'); return }
       const startDate = settings?.start_date ?? '2026-12-22'
       const logs = await getUserLogs(user.id, startDate)
       setProfile(p)
-      setStreak(s)
+      setStreaks(s)
       setLogs(logs)
       setBio(p.bio ?? '')
       setDietGuidelines(p.diet_guidelines ?? '')
@@ -104,7 +107,16 @@ export default function MyProfilePage() {
           </div>
         )}
 
-        <ProfileStats profile={profile} streak={streak} logs={logs} />
+        <TrackToggle value={track} onChange={setTrack} />
+        <ProfileStats
+          profile={profile}
+          streak={streaks.find(x => (x.challenge_type ?? 'life') === track) ?? null}
+          logs={logs.filter(l => (l.challenge_type ?? 'life') === track)}
+          challengeType={track}
+        />
+        <Link href={`/profile/${profile.id}`} className="block text-center text-sm text-teal-600 font-medium hover:underline -mt-4">
+          View calendar and edit past days →
+        </Link>
 
         {/* Edit profile */}
         <div className="glass rounded-3xl p-5">

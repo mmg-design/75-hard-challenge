@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  let body: { log_date?: string; milestones?: TrackingMilestoneId[] }
+  let body: { log_date?: string; milestones?: TrackingMilestoneId[]; challenge_type?: string }
   try {
     body = await request.json()
   } catch {
@@ -32,6 +32,7 @@ export async function POST(request: Request) {
   }
 
   const logDate = body.log_date
+  const challengeType = body.challenge_type === 'business' ? 'business' : 'life'
   const milestones = (body.milestones ?? []).filter((m): m is TrackingMilestoneId =>
     TRACKING_MILESTONES.includes(m as TrackingMilestoneId)
   )
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
       .select('*')
       .eq('user_id', user.id)
       .eq('log_date', logDate)
+      .eq('challenge_type', challengeType)
       .maybeSingle(),
     admin.from('profiles').select('*').eq('id', user.id).single(),
   ])

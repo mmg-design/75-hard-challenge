@@ -27,6 +27,10 @@ export interface DailyLog {
   pages_read: number
   progress_picture_url: string | null
   outreach_count: number
+  /** Count per outreach type key (email, cold_call, ...). Business track only. */
+  outreach_details: Record<string, number>
+  /** Optional note on what was learned from the day's reading. Life track only. */
+  reading_lesson: string | null
   created_at: string
   updated_at: string
 }
@@ -34,6 +38,7 @@ export interface DailyLog {
 export interface Streak {
   id: string
   user_id: string
+  challenge_type: ChallengeType
   current_streak: number
   longest_streak: number
   total_days_completed: number

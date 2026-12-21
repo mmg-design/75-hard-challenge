@@ -2,7 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import type { DailyLog } from '@/types'
+import { Salad, Footprints, Droplets, BookOpen, Camera } from 'lucide-react'
+import type { DailyLog, ChallengeType } from '@/types'
+import { OUTREACH_GOAL, OUTREACH_TYPES } from '@/lib/utils'
 import { countMetrics, formatDate, isLogComplete, hasLoggedActivity } from '@/lib/utils'
 
 interface Props {
@@ -10,14 +12,15 @@ interface Props {
   startDate: string
   /** Pass true when this calendar belongs to the currently logged-in user so they can tap days to log/edit */
   allowEdit?: boolean
+  challengeType?: ChallengeType
 }
 
 const METRICS = [
-  { icon: '🥗', label: 'Diet',    done: (l: DailyLog) => l.diet_complete },
-  { icon: '🏃', label: 'Outdoor', done: (l: DailyLog) => l.outdoor_workout_complete },
-  { icon: '🏋️', label: 'Indoor',  done: (l: DailyLog) => l.indoor_workout_complete },
-  { icon: '💧', label: 'Water',   done: (l: DailyLog) => l.water_oz >= 64,   detail: (l: DailyLog) => `${l.water_oz} oz` },
-  { icon: '📖', label: 'Reading', done: (l: DailyLog) => l.pages_read >= 10, detail: (l: DailyLog) => `${l.pages_read} pg` },
+  { Icon: Salad,      label: 'Diet',    done: (l: DailyLog) => l.diet_complete },
+  { Icon: Footprints, label: 'Workout', done: (l: DailyLog) => l.outdoor_workout_complete },
+  { Icon: Droplets,   label: 'Water',   done: (l: DailyLog) => l.water_oz >= 64,   detail: (l: DailyLog) => `${l.water_oz} oz` },
+  { Icon: BookOpen,   label: 'Reading', done: (l: DailyLog) => l.pages_read >= 10, detail: (l: DailyLog) => `${l.pages_read} pg` },
+  { Icon: Camera,     label: 'Photo',   done: (l: DailyLog) => !!l.progress_picture_url?.trim() },
 ]
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -35,7 +38,8 @@ function toDateStr(d: Date): string {
   return d.toLocaleDateString('en-CA')
 }
 
-export default function ProfileCalendar({ logs, startDate, allowEdit = false }: Props) {
+export default function ProfileCalendar({ logs, startDate, allowEdit = false, challengeType = 'life' }: Props) {
+  const isBusiness = challengeType === 'business'
   const router = useRouter()
   const today = new Date()
   const todayStr = toDateStr(today)
@@ -67,7 +71,7 @@ export default function ProfileCalendar({ logs, startDate, allowEdit = false }: 
     if (isFuture || isBeforeStart) return
     // Own calendar: any valid past day opens the log form
     if (allowEdit) {
-      router.push(`/log-progress?date=${dateStr}`)
+      router.push(`/log-progress?date=${dateStr}&track=${challengeType}`)
       return
     }
     // Other member's calendar: only days with a log show the detail panel
@@ -124,8 +128,8 @@ export default function ProfileCalendar({ logs, startDate, allowEdit = false }: 
             const isFuture = dateStr > todayStr
             const isBeforeStart = dateStr < startDate
             const isSelected = selected === dateStr
-            const n = countMetrics(log)
-            const complete = isLogComplete(log)
+            const n = countMetrics(log, challengeType)
+            const complete = isLogComplete(log, challengeType)
             const hasActivity = hasLoggedActivity(log)
 
             // Clickable: own calendar = any valid past day; other's = only logged days
@@ -140,11 +144,11 @@ export default function ProfileCalendar({ logs, startDate, allowEdit = false }: 
                 bg = allowEdit ? 'glass-inset hover:bg-teal-50' : 'glass-inset'
                 text = allowEdit ? 'text-gray-400' : 'text-gray-400'
               } else if (complete) {
-                bg = isSelected ? 'bg-teal-600' : 'bg-teal-500'
+                bg = isBusiness ? (isSelected ? 'bg-indigo-600' : 'bg-indigo-500') : (isSelected ? 'bg-teal-600' : 'bg-teal-500')
                 text = 'text-white'
-              } else if (n >= 3) {
-                bg = isSelected ? 'bg-teal-200' : 'bg-teal-100'
-                text = isSelected ? 'text-teal-900' : 'text-teal-700'
+              } else if (isBusiness ? (log?.outreach_count ?? 0) >= OUTREACH_GOAL / 2 : n >= 3) {
+                bg = isBusiness ? (isSelected ? 'bg-indigo-200' : 'bg-indigo-100') : (isSelected ? 'bg-teal-200' : 'bg-teal-100')
+                text = isBusiness ? 'text-indigo-700' : (isSelected ? 'text-teal-900' : 'text-teal-700')
               } else if (n >= 1) {
                 bg = isSelected ? 'bg-amber-200' : 'bg-amber-100'
                 text = isSelected ? 'text-amber-900' : 'text-amber-700'
@@ -181,7 +185,7 @@ export default function ProfileCalendar({ logs, startDate, allowEdit = false }: 
                 <span className="relative leading-none">{date.getDate()}</span>
                 {hasActivity && (
                   <span className="relative text-[8px] leading-none mt-0.5 opacity-70">
-                    {complete ? '✓' : `${n}/5`}
+                    {complete ? '✓' : isBusiness ? `${log?.outreach_count ?? 0}` : `${n}/5`}
                   </span>
                 )}
                 {allowEdit && !hasActivity && !isFuture && !isBeforeStart && (
@@ -195,8 +199,8 @@ export default function ProfileCalendar({ logs, startDate, allowEdit = false }: 
         {/* Legend */}
         <div className="flex gap-3 mt-3 justify-end">
           {[
-            { color: 'bg-teal-500', label: 'Complete' },
-            { color: 'bg-teal-100', label: 'Partial' },
+            { color: isBusiness ? 'bg-indigo-500' : 'bg-teal-500', label: 'Complete' },
+            { color: isBusiness ? 'bg-indigo-100' : 'bg-teal-100', label: 'Partial' },
             { color: 'bg-amber-100', label: 'Incomplete' },
           ].map(item => (
             <span key={item.label} className="flex items-center gap-1 text-xs text-gray-400">
@@ -220,6 +224,23 @@ export default function ProfileCalendar({ logs, startDate, allowEdit = false }: 
             </button>
           </div>
 
+          {isBusiness ? (
+            <div className="space-y-2">
+              <p className="text-sm text-gray-700">
+                <span className="font-semibold tabular-nums">{selectedLog.outreach_count}</span> / {OUTREACH_GOAL} outreach points
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {OUTREACH_TYPES.filter(t => (selectedLog.outreach_details?.[t.key] ?? 0) > 0).map(t => (
+                  <span key={t.key} className="text-xs rounded-full bg-indigo-50 text-indigo-700 px-2.5 py-1 tabular-nums">
+                    {t.label} · {selectedLog.outreach_details[t.key]}
+                  </span>
+                ))}
+                {Object.keys(selectedLog.outreach_details ?? {}).length === 0 && (
+                  <span className="text-xs text-gray-400">No per-type breakdown saved for this day</span>
+                )}
+              </div>
+            </div>
+          ) : (
           <div className="grid grid-cols-5 gap-2">
             {METRICS.map(m => {
               const done = m.done(selectedLog)
@@ -228,7 +249,7 @@ export default function ProfileCalendar({ logs, startDate, allowEdit = false }: 
                   key={m.label}
                   className={`flex flex-col items-center rounded-xl py-2 px-1 ${done ? 'bg-teal-50' : 'bg-red-50'}`}
                 >
-                  <span className="text-base leading-none">{m.icon}</span>
+                  <m.Icon className={`w-4 h-4 ${done ? 'text-teal-500' : 'text-red-400'}`} />
                   <span className={`text-xs font-semibold mt-1 ${done ? 'text-teal-600' : 'text-red-400'}`}>
                     {done ? '✓' : '✗'}
                   </span>
@@ -242,6 +263,7 @@ export default function ProfileCalendar({ logs, startDate, allowEdit = false }: 
               )
             })}
           </div>
+          )}
 
           {selectedLog.progress_picture_url && (
             <a

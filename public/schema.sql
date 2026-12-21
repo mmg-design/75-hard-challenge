@@ -1,3 +1,6 @@
+-- NOTE: This is the original base schema. Dual-track (Life/Business) changes, per-type outreach
+-- breakdown and per-track streaks live in db/migrations/001_dual_track.sql. Apply that after this file.
+
 -- =============================================
 -- 75 Hard Challenge – Supabase Schema
 -- Run this in the Supabase SQL editor

@@ -7,6 +7,7 @@ export const WATER_GOAL_OZ = 64
 export const WATER_MAX_OZ = 128
 export const READING_GOAL_PAGES = 10
 export const OUTREACH_GOAL = 100
+export const READING_LESSON_MAX_CHARS = 500
 
 export const OUTREACH_TYPES = [
   { key: 'email',      label: 'Email',       points: 1  },
@@ -134,6 +135,7 @@ export function countMetrics(log: DailyLog | null, challengeType: ChallengeType 
   if (log.outdoor_workout_complete) n++
   if (log.water_oz >= WATER_GOAL_OZ) n++
   if (log.pages_read >= READING_GOAL_PAGES) n++
+  if (hasProgressPicture(log)) n++
   return n
 }
 
