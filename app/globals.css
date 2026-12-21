@@ -51,8 +51,9 @@
 
   /* Hairline border + layered, low-contrast shadows */
   --shadow-subtle:   0 1px 2px rgba(16,16,24,0.04);
-  --shadow-card:     0 0 0 1px rgba(16,16,24,0.05), 0 1px 2px rgba(16,16,24,0.04), 0 8px 24px rgba(16,16,24,0.05);
-  --shadow-card-lg:  0 0 0 1px rgba(16,16,24,0.05), 0 2px 4px rgba(16,16,24,0.04), 0 16px 48px rgba(16,16,24,0.08);
+  --glass-highlight: inset 0 1px 0 rgba(255,255,255,0.85), inset 0 0 0 1px rgba(255,255,255,0.35);
+  --shadow-card:     var(--glass-highlight), 0 0 0 1px rgba(16,16,24,0.05), 0 1px 2px rgba(16,16,24,0.04), 0 10px 30px rgba(16,16,24,0.07);
+  --shadow-card-lg:  var(--glass-highlight), 0 0 0 1px rgba(16,16,24,0.06), 0 2px 4px rgba(16,16,24,0.04), 0 20px 56px rgba(16,16,24,0.12);
   --shadow-elevated: 0 12px 40px rgba(16,16,24,0.12);
 
   --font-headline: 'Tiempos Headline', 'DM Serif Display', Georgia, serif;
@@ -66,7 +67,12 @@
 html { -webkit-text-size-adjust: 100%; }
 
 body {
-  background: var(--color-bg);
+  background:
+    radial-gradient(900px 600px at 8% -8%, rgba(20,184,166,0.16), transparent 62%),
+    radial-gradient(800px 600px at 96% 2%, rgba(99,102,241,0.16), transparent 62%),
+    radial-gradient(1000px 700px at 50% 112%, rgba(167,139,250,0.12), transparent 62%),
+    var(--color-bg);
+  background-attachment: fixed;
   color: var(--color-text);
   font-family: var(--font-body);
   font-feature-settings: 'cv11', 'ss01', 'calt';
@@ -141,4 +147,64 @@ button:focus-visible, a:focus-visible {
 
 .tab-animate-enter {
   animation: tab-enter 320ms var(--ease-out-soft) both;
+}
+
+
+/* ── Liquid glass ─────────────────────────────────────────────────────────── */
+.glass,
+.glass-strong,
+.glass-nav,
+.glass-active,
+.glass-inset {
+  -webkit-backdrop-filter: blur(var(--glass-blur, 28px)) saturate(185%);
+  backdrop-filter: blur(var(--glass-blur, 28px)) saturate(185%);
+}
+
+.glass {
+  background:
+    linear-gradient(135deg, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.30) 45%, rgba(255,255,255,0.46) 100%),
+    rgba(255,255,255,0.28);
+  box-shadow: var(--shadow-card);
+}
+
+.glass-strong {
+  --glass-blur: 36px;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,0.80) 0%, rgba(255,255,255,0.55) 100%);
+  box-shadow: var(--shadow-card-lg);
+}
+
+.glass-nav {
+  --glass-blur: 30px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.78) 0%, rgba(255,255,255,0.58) 100%);
+  box-shadow: inset 0 -1px 0 rgba(16,16,24,0.06), 0 1px 0 rgba(255,255,255,0.7), 0 8px 24px rgba(16,16,24,0.04);
+}
+
+.glass-active {
+  --glass-blur: 12px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(255,255,255,0.72));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,1), 0 0 0 1px rgba(16,16,24,0.05), 0 2px 8px rgba(16,16,24,0.10);
+}
+
+.glass-inset {
+  --glass-blur: 8px;
+  background: rgba(110,110,135,0.075);
+  box-shadow: inset 0 1px 2px rgba(16,16,24,0.05), inset 0 0 0 1px rgba(255,255,255,0.35);
+}
+
+.glass-field {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  background: rgba(255,255,255,0.62);
+  box-shadow: inset 0 1px 2px rgba(16,16,24,0.06), 0 1px 0 rgba(255,255,255,0.8);
+}
+
+.btn-solid {
+  background: linear-gradient(180deg, #2A2A2F 0%, #18181B 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 1px 2px rgba(16,16,24,0.2), 0 6px 16px rgba(16,16,24,0.18);
+}
+.btn-solid:hover { background: linear-gradient(180deg, #333339 0%, #000 100%); }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .glass-strong, .glass-nav { background: rgba(255,255,255,0.92); }
 }

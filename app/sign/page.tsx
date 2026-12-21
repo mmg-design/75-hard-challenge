@@ -98,10 +98,10 @@ export default function SignPage() {
   )
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen">
 
       {/* Header */}
-      <div className="bg-white/75 backdrop-blur-xl border-b border-black/[0.06] sticky top-0 z-30">
+      <div className="glass-nav sticky top-0 z-30">
         <div className="max-w-2xl mx-auto px-5 py-3.5 flex items-center gap-3">
           <img
             src="/scaling-studio-logo.png"
@@ -127,7 +127,7 @@ export default function SignPage() {
       <main className="max-w-2xl mx-auto px-5 pt-8 pb-16 space-y-6">
 
         {/* Signatory status */}
-        <div className="bg-white rounded-3xl ring-1 ring-black/[0.05] shadow-md p-4">
+        <div className="glass rounded-3xl p-4">
           <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Signatories</h2>
           {loading ? (
             <p className="text-sm text-gray-400">Loading…</p>
@@ -138,7 +138,7 @@ export default function SignPage() {
                 const pic = profilePics.get(signer)
                 const initials = signer.split(' ').map(n => n[0]).join('')
                 return (
-                  <div key={signer} className={`flex items-center gap-2.5 p-2.5 rounded-xl ${sig ? 'bg-teal-50' : 'bg-gray-50'}`}>
+                  <div key={signer} className={`flex items-center gap-2.5 p-2.5 rounded-xl ${sig ? 'bg-teal-50/80 ring-1 ring-teal-200/60' : 'glass-inset'}`}>
                     {pic ? (
                       <img
                         src={pic}
@@ -166,7 +166,7 @@ export default function SignPage() {
         </div>
 
         {/* Contract text */}
-        <div className="bg-white rounded-3xl ring-1 ring-black/[0.05] shadow-md overflow-hidden">
+        <div className="glass rounded-3xl overflow-hidden">
           <div className="px-4 py-2.5 border-b border-black/[0.06] flex items-center justify-between">
             <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Agreement Terms</h2>
             <span className="text-xs text-gray-400">Scroll to read in full</span>
@@ -308,7 +308,7 @@ export default function SignPage() {
             </button>
           </div>
         ) : (
-          <div className="bg-white rounded-3xl ring-1 ring-black/[0.05] shadow-md p-5">
+          <div className="glass rounded-3xl p-5">
             <h2 className="text-sm font-semibold text-gray-900 mb-1">Sign the Agreement</h2>
             <p className="text-xs text-gray-400 mb-4">
               Type your full name exactly as it appears above. This constitutes your binding electronic signature.
@@ -324,7 +324,7 @@ export default function SignPage() {
                 value={name}
                 onChange={e => { setName(e.target.value); setError('') }}
                 placeholder="e.g. Andy Milligan"
-                className="w-full border border-black/10 bg-white rounded-xl px-3 py-3 text-sm font-medium focus:outline-none focus:ring-4 focus:ring-gray-900/10 focus:border-gray-400"
+                className="w-full border border-black/[0.08] glass-field rounded-xl px-3 py-3 text-sm font-medium focus:outline-none focus:ring-4 focus:ring-gray-900/10 focus:border-gray-400"
                 autoComplete="name"
               />
               <button

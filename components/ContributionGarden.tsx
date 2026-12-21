@@ -23,7 +23,7 @@ export default function ContributionGarden({ logs, startDate, userName, userPicU
 
   if (challengeDates.length === 0) {
     return (
-      <div className="bg-white rounded-3xl p-6" style={{ boxShadow: 'var(--shadow-card)' }}>
+      <div className="glass rounded-3xl p-6" style={{ boxShadow: 'var(--shadow-card)' }}>
         <div className="flex items-center justify-between mb-1">
           <h3 className="text-[15px] font-semibold text-gray-900">{userName}&apos;s Activity</h3>
         </div>
@@ -33,7 +33,7 @@ export default function ContributionGarden({ logs, startDate, userName, userPicU
   }
 
   return (
-    <div className="bg-white rounded-3xl p-6" style={{ boxShadow: 'var(--shadow-card)' }}>
+    <div className="glass rounded-3xl p-6" style={{ boxShadow: 'var(--shadow-card)' }}>
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-[15px] font-semibold text-gray-900">{userName}&apos;s Activity</h3>
         <div className="flex items-center gap-3">

@@ -34,7 +34,7 @@ export default function LoginPage() {
           <p className="text-gray-500 text-[15px] mt-2">Sign in to your account</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="bg-white rounded-3xl ring-1 ring-black/[0.05] shadow-md p-8 space-y-5">
+        <form onSubmit={handleSubmit} className="glass rounded-3xl p-8 space-y-5">
           {error && (
             <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">
               {error}
@@ -48,7 +48,7 @@ export default function LoginPage() {
               value={email}
               onChange={e => setEmail(e.target.value)}
               required
-              className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
+              className="w-full border border-black/[0.08] glass-field rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
               placeholder="you@example.com"
             />
           </div>
@@ -60,7 +60,7 @@ export default function LoginPage() {
               value={password}
               onChange={e => setPassword(e.target.value)}
               required
-              className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
+              className="w-full border border-black/[0.08] glass-field rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
               placeholder="••••••••"
             />
           </div>
@@ -68,7 +68,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-gray-900 text-white font-medium rounded-xl py-3 text-[15px] hover:bg-black disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full btn-solid text-white font-medium rounded-xl py-3 text-[15px] disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {loading ? 'Signing in…' : 'Sign In'}
           </button>

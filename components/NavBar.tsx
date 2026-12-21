@@ -54,7 +54,7 @@ export default function NavBar({ profile }: { profile: Profile }) {
   }
 
   return (
-    <header className="sticky top-0 z-40 bg-white/75 backdrop-blur-xl backdrop-saturate-150 border-b border-black/[0.06]">
+    <header className="sticky top-0 z-40 glass-nav">
       <div className="max-w-4xl mx-auto px-5 h-14 flex items-center justify-between gap-4">
 
         {/* Logo */}
@@ -77,7 +77,7 @@ export default function NavBar({ profile }: { profile: Profile }) {
               onClick={() => hardNav(item.href)}
               className={`px-3.5 py-1.5 rounded-full text-[13px] font-medium ${
                 isActive(item.href)
-                  ? 'bg-white text-gray-900 shadow-sm'
+                  ? 'glass-active text-gray-900'
                   : 'text-gray-500 hover:text-gray-900'
               }`}
             >
@@ -88,7 +88,7 @@ export default function NavBar({ profile }: { profile: Profile }) {
             <button
               onClick={() => hardNav('/admin')}
               className={`px-3.5 py-1.5 rounded-full text-[13px] font-medium ${
-                isActive('/admin') ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'
+                isActive('/admin') ? 'glass-active text-gray-900' : 'text-gray-500 hover:text-gray-900'
               }`}
             >
               Admin
@@ -127,7 +127,7 @@ export default function NavBar({ profile }: { profile: Profile }) {
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 top-11 bg-white/95 backdrop-blur-xl rounded-2xl py-1.5 min-w-[220px] z-50 ring-1 ring-black/[0.06]" style={{ boxShadow: 'var(--shadow-elevated)' }}>
+              <div className="absolute right-0 top-11 glass-strong rounded-2xl py-1.5 min-w-[220px] z-50" style={{ boxShadow: 'var(--shadow-elevated)' }}>
                 <div className="px-4 py-2.5 border-b border-black/[0.06]">
                   <p className="text-sm font-semibold text-gray-900">{profile.first_name} {profile.last_name}</p>
                   <p className="text-xs text-gray-400">{profile.email}</p>

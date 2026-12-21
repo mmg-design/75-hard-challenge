@@ -84,7 +84,7 @@ export default function MyProfilePage() {
 
   if (!profile) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <div className="text-gray-400">Loading…</div>
       </div>
     )
@@ -95,7 +95,7 @@ export default function MyProfilePage() {
     .sort((a, b) => b.log_date.localeCompare(a.log_date))
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen">
       <NavBar profile={profile} />
       <main className="max-w-lg mx-auto px-5 pt-8 pb-24 space-y-8">
         {message && (
@@ -107,7 +107,7 @@ export default function MyProfilePage() {
         <ProfileStats profile={profile} streak={streak} logs={logs} />
 
         {/* Edit profile */}
-        <div className="bg-white rounded-3xl ring-1 ring-black/[0.05] shadow-md p-5">
+        <div className="glass rounded-3xl p-5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold text-gray-900">Edit Profile</h3>
             {!editing ? (
@@ -159,7 +159,7 @@ export default function MyProfilePage() {
                   <input
                     value={firstName}
                     onChange={e => setFirstName(e.target.value)}
-                    className="w-full border border-black/10 bg-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
+                    className="w-full border border-black/[0.08] glass-field rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
                   />
                 </div>
                 <div>
@@ -167,7 +167,7 @@ export default function MyProfilePage() {
                   <input
                     value={lastName}
                     onChange={e => setLastName(e.target.value)}
-                    className="w-full border border-black/10 bg-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
+                    className="w-full border border-black/[0.08] glass-field rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
                   />
                 </div>
               </div>
@@ -177,7 +177,7 @@ export default function MyProfilePage() {
                   value={bio}
                   onChange={e => setBio(e.target.value)}
                   maxLength={100}
-                  className="w-full border border-black/10 bg-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
+                  className="w-full border border-black/[0.08] glass-field rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
                 />
                 <p className="text-xs text-gray-400 text-right mt-0.5">{bio.length}/100</p>
               </div>
@@ -189,7 +189,7 @@ export default function MyProfilePage() {
                   maxLength={500}
                   rows={3}
                   placeholder="Describe your diet in 2–3 sentences (e.g. no sugar, no processed food, whole foods only…)"
-                  className="w-full border border-black/10 bg-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400 resize-none"
+                  className="w-full border border-black/[0.08] glass-field rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400 resize-none"
                 />
                 <p className="text-xs text-gray-400 text-right mt-0.5">{dietGuidelines.length}/500</p>
               </div>
@@ -198,7 +198,7 @@ export default function MyProfilePage() {
                 <select
                   value={timezone}
                   onChange={e => setTimezone(e.target.value)}
-                  className="w-full border border-black/10 bg-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400 bg-white"
+                  className="w-full border border-black/[0.08] glass-field rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400 bg-white"
                 >
                   {TIMEZONES.map(tz => (
                     <option key={tz} value={tz}>{tz.replace(/_/g, ' ')}</option>
@@ -230,7 +230,7 @@ export default function MyProfilePage() {
 
         {/* Progress gallery */}
         {progressPics.length > 0 && (
-          <div className="bg-white rounded-3xl ring-1 ring-black/[0.05] shadow-md overflow-hidden">
+          <div className="glass rounded-3xl overflow-hidden">
             <div className="px-4 py-3 border-b border-black/[0.06]">
               <h3 className="font-semibold text-gray-900">Progress Gallery</h3>
               <p className="text-xs text-gray-400 mt-0.5">{progressPics.length} photos, newest first</p>

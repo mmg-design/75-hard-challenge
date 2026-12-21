@@ -23,7 +23,7 @@ export default function Leaderboard({ members, challengeType = 'life' }: Props) 
   }
 
   return (
-    <div className="bg-white rounded-3xl overflow-hidden" style={{ boxShadow: 'var(--shadow-card)' }}>
+    <div className="glass rounded-3xl overflow-hidden" style={{ boxShadow: 'var(--shadow-card)' }}>
       <div className="px-6 py-4 border-b border-black/[0.06]">
         <h2 className="text-lg text-gray-900" style={{ fontFamily: 'var(--font-headline)' }}>Streak Leaderboard</h2>
       </div>

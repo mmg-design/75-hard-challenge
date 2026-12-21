@@ -137,7 +137,7 @@ export default function AdminPage() {
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen">
       <NavBar profile={currentProfile} />
       <main className="max-w-3xl mx-auto px-5 pt-8 pb-24">
         <div className="mb-6">
@@ -152,13 +152,13 @@ export default function AdminPage() {
         )}
 
         {/* Tabs */}
-        <div className="flex gap-1 bg-gray-100 rounded-xl p-1 mb-6">
+        <div className="flex gap-1 glass-inset rounded-xl p-1 mb-6">
           {tabs.map(t => (
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
               className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors ${
-                tab === t.key ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'
+                tab === t.key ? 'glass-active text-gray-900' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
               {t.label}
@@ -170,7 +170,7 @@ export default function AdminPage() {
         {tab === 'members' && (
           <div className="space-y-3">
             {members.map(member => (
-              <div key={member.id} className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm p-4 flex items-center gap-3">
+              <div key={member.id} className="glass rounded-2xl p-4 flex items-center gap-3">
                 {member.profile_picture_url ? (
                   <img src={member.profile_picture_url} alt={member.first_name} className="w-10 h-10 rounded-full object-cover" />
                 ) : (
@@ -205,7 +205,7 @@ export default function AdminPage() {
 
         {/* Settings tab */}
         {tab === 'settings' && (
-          <div className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm p-5 space-y-4">
+          <div className="glass rounded-2xl p-5 space-y-4">
             <h3 className="font-semibold text-gray-900">Challenge Dates</h3>
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -214,7 +214,7 @@ export default function AdminPage() {
                   type="date"
                   value={startDate}
                   onChange={e => setStartDate(e.target.value)}
-                  className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
+                  className="w-full border border-black/[0.08] glass-field rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
                 />
               </div>
               <div>
@@ -223,7 +223,7 @@ export default function AdminPage() {
                   type="date"
                   value={endDate}
                   onChange={e => setEndDate(e.target.value)}
-                  className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
+                  className="w-full border border-black/[0.08] glass-field rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
                 />
               </div>
             </div>
@@ -242,7 +242,7 @@ export default function AdminPage() {
 
         {/* Manual Log tab */}
         {tab === 'manual-log' && (
-          <div className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm p-5 space-y-4">
+          <div className="glass rounded-2xl p-5 space-y-4">
             <h3 className="font-semibold text-gray-900">Log a Day for a Member</h3>
             <p className="text-xs text-gray-400">Use this if a member forgot to log and asked you to do it for them.</p>
 
@@ -251,7 +251,7 @@ export default function AdminPage() {
               <select
                 value={manualUserId}
                 onChange={e => setManualUserId(e.target.value)}
-                className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400 bg-white"
+                className="w-full border border-black/[0.08] glass-field rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400 bg-white"
               >
                 <option value="">Select a member…</option>
                 {members.map(m => (
@@ -266,7 +266,7 @@ export default function AdminPage() {
                 type="date"
                 value={manualDate}
                 onChange={e => setManualDate(e.target.value)}
-                className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
+                className="w-full border border-black/[0.08] glass-field rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
               />
             </div>
 
@@ -297,7 +297,7 @@ export default function AdminPage() {
                   max={64}
                   value={manualWater}
                   onChange={e => setManualWater(Number(e.target.value))}
-                  className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
+                  className="w-full border border-black/[0.08] glass-field rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
                 />
               </div>
               <div>
@@ -307,7 +307,7 @@ export default function AdminPage() {
                   min={0}
                   value={manualPages}
                   onChange={e => setManualPages(Number(e.target.value))}
-                  className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
+                  className="w-full border border-black/[0.08] glass-field rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
                 />
               </div>
             </div>
@@ -324,7 +324,7 @@ export default function AdminPage() {
 
         {/* Audit log tab */}
         {tab === 'logs' && (
-          <div className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm overflow-hidden">
+          <div className="glass rounded-2xl overflow-hidden">
             <div className="px-4 py-3 border-b border-black/[0.06]">
               <h3 className="font-semibold text-gray-900">Audit Log</h3>
               <p className="text-xs text-gray-400">Last 100 admin actions</p>

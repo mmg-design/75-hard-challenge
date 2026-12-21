@@ -169,18 +169,18 @@ function DashboardContent() {
   const isLife = activeTab === 'life'
 
   return (
-    <div className="min-h-screen" style={{ background: 'var(--color-bg)' }}>
+    <div className="min-h-screen">
       <NavBar profile={profile} />
 
       <main className="max-w-4xl mx-auto px-5 pt-8 pb-24 space-y-8">
 
         {/* ── Challenge Tab Switcher ─────────────────────────────────────── */}
-        <div className="bg-black/[0.05] rounded-2xl p-1 flex gap-1">
+        <div className="glass-inset rounded-2xl p-1 flex gap-1">
           <button
             onClick={() => { setActiveTab('life'); setTabAnimKey(k => k + 1) }}
             className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium ${
               isLife
-                ? 'bg-white text-teal-700 shadow-md'
+                ? 'glass-active text-teal-700'
                 : 'text-gray-500 hover:text-gray-800'
             }`}
           >
@@ -191,7 +191,7 @@ function DashboardContent() {
             onClick={() => { setActiveTab('business'); setTabAnimKey(k => k + 1) }}
             className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium ${
               !isLife
-                ? 'bg-white text-indigo-700 shadow-md'
+                ? 'glass-active text-indigo-700'
                 : 'text-gray-500 hover:text-gray-800'
             }`}
           >
@@ -204,7 +204,7 @@ function DashboardContent() {
         <div key={tabAnimKey} className="tab-animate-enter space-y-8">
 
         {/* ── Challenge Header ──────────────────────────────────────────── */}
-        <div className="bg-white rounded-3xl p-7" style={{ boxShadow: 'var(--shadow-card)' }}>
+        <div className="glass rounded-3xl p-7" style={{ boxShadow: 'var(--shadow-card)' }}>
           <div className="flex items-start justify-between">
             <div>
               <h1 className="text-[28px] tracking-tight" style={{ fontFamily: 'var(--font-headline)', color: 'var(--color-text)' }}>
@@ -338,7 +338,7 @@ function DashboardContent() {
 
       <Link
         href="/sign"
-        className="fixed bottom-5 right-5 z-40 flex items-center gap-3 bg-white/85 backdrop-blur-xl rounded-full pl-2.5 pr-5 py-2.5 hover:-translate-y-0.5"
+        className="fixed bottom-5 right-5 z-40 flex items-center gap-3 glass-strong rounded-full pl-2.5 pr-5 py-2.5 hover:-translate-y-0.5"
         style={{ boxShadow: 'var(--shadow-card-lg)' }}
       >
         <div className={`w-9 h-9 rounded-full flex items-center justify-center ${isLife ? 'bg-teal-100' : 'bg-indigo-100'}`}>

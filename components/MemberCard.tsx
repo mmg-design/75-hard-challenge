@@ -170,7 +170,7 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
   const displayOutreachCount = dbOutreachCount + localOutreachExtra
 
   return (
-    <div className={`bg-white rounded-3xl overflow-hidden transition-shadow duration-300 hover:shadow-lg ${
+    <div className={`glass rounded-3xl overflow-hidden transition-shadow duration-300 hover:shadow-lg ${
       todayComplete && !missedYesterday
         ? isBusiness ? 'ring-1 ring-indigo-200' : 'ring-1 ring-teal-200'
         : ''
@@ -278,7 +278,7 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
           /* Business track: outreach count + per-type breakdown / inline logging */
           <div className="space-y-3">
             {/* Total progress bar */}
-            <div className="bg-gray-50 rounded-2xl p-3.5">
+            <div className="glass-inset rounded-2xl p-3.5">
               <div className="flex items-center justify-between mb-1">
                 <p className="text-xs text-gray-400">Outreaches today</p>
                 <p className={`text-base font-semibold tabular-nums ${displayOutreachCount >= OUTREACH_GOAL ? 'text-indigo-500' : 'text-gray-800'}`}>
@@ -307,7 +307,7 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
                     className={`flex flex-col items-center rounded-2xl py-2.5 px-1 text-center transition-all active:scale-95 select-none ${
                       hasAny
                         ? 'bg-indigo-50 ring-1 ring-indigo-200 hover:bg-indigo-100'
-                        : 'bg-gray-50 hover:bg-gray-100'
+                        : 'glass-inset hover:bg-white/60'
                     }`}
                     title={`+1 ${type.label}${type.points > 1 ? ` (${type.points}pts)` : ''}`}
                   >
@@ -321,7 +321,7 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
                   /* Other member: read-only */
                   <div
                     key={type.key}
-                    className="flex flex-col items-center rounded-2xl py-2.5 px-1 text-center bg-gray-50"
+                    className="flex flex-col items-center rounded-2xl py-2.5 px-1 text-center glass-inset"
                   >
                     {Icon && <Icon className="w-3.5 h-3.5 mb-0.5 text-gray-300" />}
                     <span className="text-xs font-bold leading-none text-gray-400">—</span>
@@ -345,7 +345,7 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
                   key={m.key}
                   className={`flex flex-col items-center rounded-2xl py-2.5 px-0.5 text-center ${
                     done === null
-                      ? 'bg-gray-50'
+                      ? 'glass-inset'
                       : done
                       ? 'bg-teal-50'
                       : 'bg-red-50'

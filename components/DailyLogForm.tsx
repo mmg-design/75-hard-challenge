@@ -308,7 +308,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
           )}
 
           {/* Progress card */}
-          <div className="bg-white rounded-3xl ring-1 ring-black/[0.05] shadow-md p-6 space-y-5">
+          <div className="glass rounded-3xl p-6 space-y-5">
             <div className="flex items-center gap-3">
               <div className="p-2.5 bg-indigo-50 rounded-xl">
                 <TrendingUp size={22} className="text-indigo-600" />
@@ -347,10 +347,10 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
                 return (
                   <div
                     key={t.key}
-                    className={`relative bg-white rounded-2xl border p-4 shadow-sm transition-all duration-150 ${
+                    className={`relative glass rounded-2xl p-4 transition-all duration-200 ${
                       isActive
-                        ? 'border-indigo-300 shadow-indigo-100 shadow-md bg-indigo-50/40'
-                        : 'border-black/[0.08] hover:border-indigo-200 hover:shadow-md'
+                        ? 'ring-1 ring-indigo-300/70 bg-indigo-50/40'
+                        : 'hover:-translate-y-0.5'
                     }`}
                   >
                     <div className="flex items-start justify-between mb-3">
@@ -441,7 +441,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
       )}
 
       {/* Diet */}
-      <div className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm overflow-hidden shadow-sm">
+      <div className="glass rounded-2xl overflow-hidden">
         {editingDiet ? (
           <div className="px-4 pt-3 pb-3 bg-teal-50 border-b border-teal-100 space-y-2">
             <p className="text-xs font-semibold text-teal-700">Your Diet Guidelines</p>
@@ -493,7 +493,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
       </div>
 
       {/* Workout (single) */}
-      <div className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm overflow-hidden shadow-sm">
+      <div className="glass rounded-2xl overflow-hidden">
         <div className="px-4 py-3 border-b border-black/[0.06] flex items-center gap-2">
           <Dumbbell size={15} className="text-gray-500" />
           <div>
@@ -509,7 +509,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
       </div>
 
       {/* Water */}
-      <div className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm p-4 space-y-3 shadow-sm">
+      <div className="glass rounded-2xl p-4 space-y-3">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
             <Droplets size={15} className="text-teal-500" />
@@ -539,7 +539,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
       </div>
 
       {/* Reading */}
-      <div className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm p-4 space-y-3 shadow-sm">
+      <div className="glass rounded-2xl p-4 space-y-3">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
             <BookOpen size={15} className="text-teal-500" />
@@ -557,14 +557,14 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
           onChange={e => {
             setPagesInput(e.target.value)
           }}
-          className="w-full border border-black/10 bg-white rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
+          className="w-full border border-black/[0.08] glass-field rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400"
           placeholder="How many pages did you read?"
         />
         <p className="text-xs text-gray-400">Minimum {READING_GOAL_PAGES} pages to complete reading</p>
       </div>
 
       {/* Progress picture */}
-      <div className="bg-white rounded-2xl ring-1 ring-black/[0.05] shadow-sm p-4 space-y-3 shadow-sm">
+      <div className="glass rounded-2xl p-4 space-y-3">
         <div className="flex items-center gap-2">
           <Camera size={15} className="text-teal-500" />
           <div>

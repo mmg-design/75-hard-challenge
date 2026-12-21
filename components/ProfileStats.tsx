@@ -23,7 +23,7 @@ export default function ProfileStats({ profile, streak, logs }: Props) {
   ]
 
   return (
-    <div className="bg-white rounded-3xl ring-1 ring-black/[0.05] shadow-md p-5">
+    <div className="glass rounded-3xl p-5">
       <div className="flex items-start gap-4 mb-5">
         {profile.profile_picture_url ? (
           <img
@@ -47,7 +47,7 @@ export default function ProfileStats({ profile, streak, logs }: Props) {
 
       <div className="grid grid-cols-2 gap-3">
         {stats.map(s => (
-          <div key={s.label} className="bg-gray-50 rounded-xl p-3 text-center">
+          <div key={s.label} className="glass-inset rounded-xl p-3 text-center">
             <p className="text-xl font-bold text-gray-900">{s.value}</p>
             <p className="text-xs text-gray-400 mt-0.5">{s.label}</p>
           </div>
