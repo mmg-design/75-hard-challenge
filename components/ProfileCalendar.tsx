@@ -78,9 +78,9 @@ export default function ProfileCalendar({ logs, startDate, allowEdit = false }: 
   const selectedLog = selected ? logMap.get(selected) ?? null : null
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+    <div className="glass rounded-3xl overflow-hidden">
       {/* Month nav */}
-      <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
+      <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/[0.06]">
         <div>
           <h3 className="font-semibold text-gray-900">Calendar</h3>
           {allowEdit && (
@@ -131,13 +131,13 @@ export default function ProfileCalendar({ logs, startDate, allowEdit = false }: 
             // Clickable: own calendar = any valid past day; other's = only logged days
             const clickable = !isFuture && !isBeforeStart && (allowEdit || hasActivity)
 
-            let bg = 'bg-gray-50'
+            let bg = 'glass-inset'
             let text = 'text-gray-300'
 
             if (!isFuture && !isBeforeStart) {
               if (!hasActivity) {
                 // Own calendar: empty days are tappable (pencil hint)
-                bg = allowEdit ? 'bg-gray-50 hover:bg-teal-50' : 'bg-gray-50'
+                bg = allowEdit ? 'glass-inset hover:bg-teal-50' : 'glass-inset'
                 text = allowEdit ? 'text-gray-400' : 'text-gray-400'
               } else if (complete) {
                 bg = isSelected ? 'bg-teal-600' : 'bg-teal-500'
@@ -149,7 +149,7 @@ export default function ProfileCalendar({ logs, startDate, allowEdit = false }: 
                 bg = isSelected ? 'bg-amber-200' : 'bg-amber-100'
                 text = isSelected ? 'text-amber-900' : 'text-amber-700'
               } else {
-                bg = 'bg-gray-50'
+                bg = 'glass-inset'
                 text = 'text-gray-400'
               }
             }
@@ -209,7 +209,7 @@ export default function ProfileCalendar({ logs, startDate, allowEdit = false }: 
 
       {/* Selected day detail — only shown on other members' calendars */}
       {selected && selectedLog && (
-        <div className="border-t border-gray-100 px-5 py-4 space-y-3">
+        <div className="border-t border-black/[0.06] px-5 py-4 space-y-3">
           <div className="flex items-center justify-between">
             <p className="font-semibold text-gray-900 text-sm">{formatDate(selected)}</p>
             <button

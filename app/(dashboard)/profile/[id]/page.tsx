@@ -74,7 +74,7 @@ export default function MemberProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <div className="text-gray-400 text-sm">Loading…</div>
       </div>
     )
@@ -82,7 +82,7 @@ export default function MemberProfilePage() {
 
   if (notFound || !memberProfile || !currentProfile) {
     return (
-      <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center gap-3">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3">
         <p className="text-gray-500">Profile not found.</p>
         <Link href="/" className="text-teal-600 text-sm hover:underline">← Dashboard</Link>
       </div>
@@ -93,9 +93,9 @@ export default function MemberProfilePage() {
   const progressPics = logs.filter(l => l.progress_picture_url).sort((a, b) => b.log_date.localeCompare(a.log_date))
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen">
       <NavBar profile={currentProfile} />
-      <main className="max-w-6xl mx-auto px-4 py-6">
+      <main className="max-w-6xl mx-auto px-5 pt-8 pb-24">
 
         <Link href="/" className="inline-flex items-center gap-1 text-sm text-teal-600 hover:underline mb-5 block">
           ← Dashboard
@@ -122,8 +122,8 @@ export default function MemberProfilePage() {
             />
 
             {/* Day-by-day log history */}
-            <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between">
+            <div className="glass rounded-3xl overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
                 <div>
                   <h3 className="font-semibold text-gray-900">Daily Log History</h3>
                   <p className="text-xs text-gray-400 mt-0.5">{sortedLogs.length} day{sortedLogs.length !== 1 ? 's' : ''} logged</p>
@@ -138,7 +138,7 @@ export default function MemberProfilePage() {
               {sortedLogs.length === 0 ? (
                 <p className="px-5 py-6 text-sm text-gray-400 text-center">No days logged yet.</p>
               ) : (
-                <div className="divide-y divide-gray-100">
+                <div className="divide-y divide-black/[0.06]">
                   {sortedLogs.map(log => {
                     const complete = isLogComplete(log)
                     const metrics = countMetrics(log)
@@ -191,8 +191,8 @@ export default function MemberProfilePage() {
 
             {/* Progress photo gallery */}
             {progressPics.length > 0 && (
-              <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between">
+              <div className="glass rounded-3xl overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
                   <div>
                     <h3 className="font-semibold text-gray-900">Progress Photos</h3>
                     <p className="text-xs text-gray-400 mt-0.5">{progressPics.length} photos · newest first</p>

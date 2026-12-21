@@ -23,11 +23,11 @@ export default function Leaderboard({ members, challengeType = 'life' }: Props) 
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden" style={{ boxShadow: 'var(--shadow-card)' }}>
-      <div className="px-4 py-3 border-b border-gray-100">
-        <h2 className="font-semibold text-gray-900" style={{ fontFamily: 'var(--font-headline)' }}>Streak Leaderboard</h2>
+    <div className="glass rounded-3xl overflow-hidden" style={{ boxShadow: 'var(--shadow-card)' }}>
+      <div className="px-6 py-4 border-b border-black/[0.06]">
+        <h2 className="text-lg text-gray-900" style={{ fontFamily: 'var(--font-headline)' }}>Streak Leaderboard</h2>
       </div>
-      <div className="divide-y divide-gray-100">
+      <div className="divide-y divide-black/[0.06]">
         {sorted.map((member, i) => {
           const rank = i + 1
           const streak = member.streak
@@ -38,7 +38,7 @@ export default function Leaderboard({ members, challengeType = 'life' }: Props) 
           return (
             <div
               key={member.id}
-              className={`flex items-center gap-3 px-4 py-3 ${
+              className={`flex items-center gap-4 px-6 py-4 ${
                 rank <= 3
                   ? isBusiness ? 'bg-indigo-50/50' : 'bg-teal-50/50'
                   : ''
@@ -52,7 +52,7 @@ export default function Leaderboard({ members, challengeType = 'life' }: Props) 
                 <img
                   src={member.profile_picture_url}
                   alt={member.first_name}
-                  className="w-8 h-8 rounded-full object-cover"
+                  className="w-9 h-9 rounded-full object-cover ring-1 ring-black/10"
                 />
               ) : (
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${

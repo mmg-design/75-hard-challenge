@@ -63,9 +63,9 @@ export default function LogProgressPage() {
   const isLife = activeTab === 'life'
 
   return (
-    <div className="min-h-screen" style={{ background: 'var(--color-bg)' }}>
+    <div className="min-h-screen">
       <NavBar profile={profile} />
-      <main className="max-w-lg mx-auto px-4 py-6">
+      <main className="max-w-lg mx-auto px-5 pt-8 pb-24">
 
         {/* Page header */}
         <div className="mb-5">
@@ -76,13 +76,13 @@ export default function LogProgressPage() {
         </div>
 
         {/* Track switcher tabs */}
-        <div className="flex gap-2 p-1 bg-gray-100 rounded-xl mb-6">
+        <div className="flex gap-2 p-1 glass-inset rounded-xl mb-6">
           <button
             type="button"
             onClick={() => switchTab('life')}
             className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-semibold transition-all duration-200 ${
               isLife
-                ? 'bg-white text-teal-700 shadow-sm shadow-gray-200'
+                ? 'glass-active text-teal-700'
                 : 'text-gray-500 hover:text-gray-700'
             }`}
           >
@@ -94,7 +94,7 @@ export default function LogProgressPage() {
             onClick={() => switchTab('business')}
             className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-semibold transition-all duration-200 ${
               !isLife
-                ? 'bg-white text-indigo-700 shadow-sm shadow-gray-200'
+                ? 'glass-active text-indigo-700'
                 : 'text-gray-500 hover:text-gray-700'
             }`}
           >
