@@ -1,15 +1,16 @@
-import type { Profile, Streak, DailyLog } from '@/types'
+import type { Profile, Streak, DailyLog, ChallengeType } from '@/types'
 import { isLogComplete, hasLoggedActivity } from '@/lib/utils'
 
 interface Props {
   profile: Profile
   streak: Streak | null
   logs: DailyLog[]
+  challengeType?: ChallengeType
 }
 
-export default function ProfileStats({ profile, streak, logs }: Props) {
+export default function ProfileStats({ profile, streak, logs, challengeType = 'life' }: Props) {
   const activeLogs = logs.filter(hasLoggedActivity)
-  const completedDays = activeLogs.filter(l => isLogComplete(l)).length
+  const completedDays = activeLogs.filter(l => isLogComplete(l, challengeType)).length
   const totalLoggedDays = activeLogs.length
   const avgCompletionRate = totalLoggedDays > 0
     ? Math.round((completedDays / totalLoggedDays) * 100)

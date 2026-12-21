@@ -9,6 +9,7 @@ import {
   WATER_GOAL_OZ,
   WATER_MAX_OZ,
   READING_GOAL_PAGES,
+  READING_LESSON_MAX_CHARS,
   OUTREACH_GOAL,
   OUTREACH_TYPES,
   calcOutreachCount,
@@ -103,6 +104,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     existingLog?.pages_read ? String(existingLog.pages_read) : draft?.pages ?? ''
   )
   const pages = parsePagesInput(pagesInput)
+  const [lessonDraft, setLessonDraft] = useState(existingLog?.reading_lesson ?? draft?.lesson ?? '')
   const [picPreview, setPicPreview] = useState<string | null>(existingLog?.progress_picture_url ?? draft?.picUrl ?? null)
   const [picUrl, setPicUrl] = useState<string | null>(existingLog?.progress_picture_url ?? draft?.picUrl ?? null)
   const [uploading, setUploading] = useState(false)
@@ -113,8 +115,8 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
 
   // Business track: per-type outreach details
   const [outreachDetails, setOutreachDetails] = useState<Record<string, number>>(() => {
+    if (existingLog?.outreach_details && Object.keys(existingLog.outreach_details).length > 0) return existingLog.outreach_details
     if (draft?.outreachDetails) return draft.outreachDetails
-    // If existing log has count, we can't reconstruct breakdown — start fresh
     return {}
   })
   const outreachCount = calcOutreachCount(outreachDetails)
@@ -167,7 +169,9 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     pages_read: pages,
     progress_picture_url: picUrl,
     outreach_count: outreachCount,
-  }), [userId, today, challengeType, diet, outdoor, water, pages, picUrl, outreachCount])
+    outreach_details: outreachDetails,
+    reading_lesson: lessonDraft.trim() || null,
+  }), [userId, today, challengeType, diet, outdoor, water, pages, picUrl, outreachCount, outreachDetails, lessonDraft])
 
   const persistLog = useCallback(async (notify = true) => {
     const payload = buildPayload()
@@ -181,20 +185,20 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
       const newMilestones = detectNewTrackingMilestones(prev, data)
       prevLogRef.current = data
       if (notify && newMilestones.length > 0) {
-        await notifyMilestones(today, newMilestones)
+        await notifyMilestones(today, newMilestones, challengeType)
       }
     }
     return { error: null }
-  }, [buildPayload, today])
+  }, [buildPayload, today, challengeType])
 
   useEffect(() => {
     if (existingLog) return
     try {
       localStorage.setItem(draftKey, JSON.stringify({
-        diet, outdoor, water, pages: pagesInput, picUrl, outreachDetails,
+        diet, outdoor, water, pages: pagesInput, lesson: lessonDraft, picUrl, outreachDetails,
       }))
     } catch {}
-  }, [diet, outdoor, water, pagesInput, picUrl, outreachDetails, existingLog, draftKey])
+  }, [diet, outdoor, water, pagesInput, lessonDraft, picUrl, outreachDetails, existingLog, draftKey])
 
   useEffect(() => {
     if (submitting || success) return
@@ -204,7 +208,7 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
       })
     }, 800)
     return () => clearTimeout(timer)
-  }, [diet, outdoor, water, pages, picUrl, outreachCount, submitting, success, persistLog])
+  }, [diet, outdoor, water, pages, lessonDraft, picUrl, outreachCount, outreachDetails, submitting, success, persistLog])
 
   const [guidelines, setGuidelines] = useState(initialGuidelines ?? '')
   const [editingDiet, setEditingDiet] = useState(!initialGuidelines)
@@ -233,6 +237,8 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
     pages_read: pages,
     progress_picture_url: picUrl,
     outreach_count: outreachCount,
+    outreach_details: outreachDetails,
+    reading_lesson: lessonDraft.trim() || null,
   }
 
   const isComplete = isLogComplete(logSnapshot, challengeType)
@@ -561,6 +567,21 @@ export default function DailyLogForm({ userId, today: todayProp, existingLog, di
           placeholder="How many pages did you read?"
         />
         <p className="text-xs text-gray-400">Minimum {READING_GOAL_PAGES} pages to complete reading</p>
+
+        {pages >= READING_GOAL_PAGES && (
+          <div className="pt-3 mt-1 border-t border-black/[0.06] space-y-2">
+            <p className="text-sm font-medium text-gray-900">What did you learn from today&apos;s reading?</p>
+            <textarea
+              value={lessonDraft}
+              onChange={e => setLessonDraft(e.target.value)}
+              maxLength={READING_LESSON_MAX_CHARS}
+              rows={3}
+              placeholder="One insight worth remembering (optional, saved automatically)"
+              className="w-full border border-black/[0.08] glass-field rounded-xl px-4 py-3 text-[15px] focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-400 resize-none"
+            />
+            <p className="text-xs text-gray-400 text-right tabular-nums">{lessonDraft.trim().length}/{READING_LESSON_MAX_CHARS}</p>
+          </div>
+        )}
       </div>
 
       {/* Progress picture */}

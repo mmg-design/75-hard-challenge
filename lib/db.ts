@@ -58,6 +58,8 @@ export async function upsertDailyLog(log: Omit<DailyLog, 'id' | 'created_at' | '
     ...log,
     challenge_type: log.challenge_type ?? 'life',
     outreach_count: log.outreach_count ?? 0,
+    outreach_details: log.outreach_details ?? {},
+    reading_lesson: log.reading_lesson?.trim() || null,
     progress_picture_url: log.progress_picture_url?.trim() || null,
     updated_at: new Date().toISOString(),
   }
@@ -98,13 +100,14 @@ export async function getUserLogs(userId: string, startDate?: string): Promise<D
   return data ?? []
 }
 
-export async function getStreak(userId: string): Promise<Streak | null> {
+export async function getStreak(userId: string, challengeType: ChallengeType = 'life'): Promise<Streak | null> {
   const supabase = createClient()
   const { data } = await supabase
     .from('streaks')
     .select('*')
     .eq('user_id', userId)
-    .single()
+    .eq('challenge_type', challengeType)
+    .maybeSingle()
   return data
 }
 
@@ -140,7 +143,7 @@ export async function getMembersWithStats(challengeType: ChallengeType = 'life')
 
   const [{ data: profiles }, { data: streaks }] = await Promise.all([
     supabase.from('profiles').select('*').eq('is_active', true),
-    supabase.from('streaks').select('*'),
+    supabase.from('streaks').select('*').eq('challenge_type', challengeType),
   ])
 
   const activeProfiles = profiles ?? []

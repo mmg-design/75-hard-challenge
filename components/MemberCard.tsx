@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import { Salad, Footprints, Droplets, BookOpen, Camera, Mail, Phone, Video, CalendarDays, Link2, MessageCircle, Users } from 'lucide-react'
 import type { MemberWithStats, DailyLog, ChallengeType } from '@/types'
 import { upsertDailyLog } from '@/lib/db'
+import { notifyMilestones } from '@/lib/milestones'
 import {
   isLogComplete,
   countMetrics,
@@ -104,12 +105,22 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
   )
   const historyDates = getRecentChallengeDates(startDate, memberToday)
 
-  // ── Inline self-logging state ───────────────────────────────────────────────
-  const [localDetails, setLocalDetails] = useState<Record<string, number>>({})
+  // ── Inline self-logging (business track) ────────────────────────────────────
+  // Saved breakdown comes from the database; `pending` holds taps not yet confirmed saved.
+  const savedDetails = todayLog?.outreach_details ?? {}
+  const [pending, setPending] = useState<Record<string, number> | null>(null)
   const [saving, setSaving] = useState(false)
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [particles, setParticles] = useState<CardParticle[]>([])
   const particleIdRef = useRef(0)
+
+  // Once the refreshed log matches what we sent, drop the optimistic copy.
+  useEffect(() => {
+    if (pending && JSON.stringify(savedDetails) === JSON.stringify(pending)) setPending(null)
+  }, [pending, savedDetails])
+
+  const details = pending ?? savedDetails
+  const displayOutreachCount = pending ? calcOutreachCount(pending) : (todayLog?.outreach_count ?? 0)
 
   function fireCardConfetti(e: React.MouseEvent) {
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
@@ -133,41 +144,39 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
     setTimeout(() => setParticles(prev => prev.filter(p => !newParticles.find(n => n.id === p.id))), 850)
   }
 
-  async function incrementOutreach(key: string, e: React.MouseEvent) {
+  function incrementOutreach(key: string, e: React.MouseEvent) {
     if (!isOwnCard || !currentUserId) return
     fireCardConfetti(e)
-    const next = { ...localDetails, [key]: (localDetails[key] ?? 0) + 1 }
-    setLocalDetails(next)
+    const before = calcOutreachCount(details)
+    const next = { ...details, [key]: (details[key] ?? 0) + 1 }
+    setPending(next)
 
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
     saveTimerRef.current = setTimeout(async () => {
       setSaving(true)
-      const baseCount = todayLog?.outreach_count ?? 0
-      const localTotal = calcOutreachCount(next)
-      const existingTotal = baseCount
-      const newTotal = existingTotal + localTotal - calcOutreachCount(localDetails)
-
-      await upsertDailyLog({
+      const total = calcOutreachCount(next)
+      const { error } = await upsertDailyLog({
         user_id: currentUserId,
         log_date: memberToday,
         challenge_type: 'business',
-        diet_complete: todayLog?.diet_complete ?? false,
-        outdoor_workout_complete: todayLog?.outdoor_workout_complete ?? false,
+        diet_complete: false,
+        outdoor_workout_complete: false,
         indoor_workout_complete: false,
-        water_oz: todayLog?.water_oz ?? 0,
-        pages_read: todayLog?.pages_read ?? 0,
-        progress_picture_url: todayLog?.progress_picture_url ?? null,
-        outreach_count: newTotal,
+        water_oz: 0,
+        pages_read: 0,
+        progress_picture_url: null,
+        outreach_count: total,
+        outreach_details: next,
+        reading_lesson: null,
       })
       setSaving(false)
+      if (error) { setPending(null); return }
+      if (before < OUTREACH_GOAL && total >= OUTREACH_GOAL) {
+        void notifyMilestones(memberToday, ['outreach_goal'], 'business')
+      }
       onLogUpdated?.()
-    }, 800)
+    }, 700)
   }
-
-  // Combined outreach count: DB total + local additions
-  const dbOutreachCount = todayLog?.outreach_count ?? 0
-  const localOutreachExtra = calcOutreachCount(localDetails)
-  const displayOutreachCount = dbOutreachCount + localOutreachExtra
 
   return (
     <div className={`glass rounded-3xl overflow-hidden transition-shadow duration-300 hover:shadow-lg ${
@@ -261,7 +270,7 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
           <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-[0.08em]">
             Today · {formatDate(memberToday)}
           </span>
-          {(todayHasActivity || localOutreachExtra > 0) ? (
+          {(todayHasActivity || pending !== null) ? (
             <span className={`text-xs font-semibold rounded-full px-2 py-0.5 ${
               todayComplete || displayOutreachCount >= OUTREACH_GOAL
                 ? isBusiness ? 'bg-indigo-100 text-indigo-600' : 'bg-teal-100 text-teal-700'
@@ -297,7 +306,7 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
             <div className="grid grid-cols-4 gap-2">
               {OUTREACH_TYPES.map(type => {
                 const Icon = OUTREACH_ICON_MAP[type.key]
-                const localCount = localDetails[type.key] ?? 0
+                const localCount = details[type.key] ?? 0
                 const hasAny = localCount > 0
                 return isOwnCard ? (
                   /* Own card: tappable + button */
@@ -321,10 +330,10 @@ export default function MemberCard({ member, rank, recentLogs, startDate, challe
                   /* Other member: read-only */
                   <div
                     key={type.key}
-                    className="flex flex-col items-center rounded-2xl py-2.5 px-1 text-center glass-inset"
+                    className={`flex flex-col items-center rounded-2xl py-2.5 px-1 text-center ${hasAny ? 'bg-indigo-50/70 ring-1 ring-indigo-100' : 'glass-inset'}`}
                   >
-                    {Icon && <Icon className="w-3.5 h-3.5 mb-0.5 text-gray-300" />}
-                    <span className="text-xs font-bold leading-none text-gray-400">—</span>
+                    {Icon && <Icon className={`w-3.5 h-3.5 mb-0.5 ${hasAny ? 'text-indigo-500' : 'text-gray-300'}`} />}
+                    <span className={`text-xs font-bold leading-none tabular-nums ${hasAny ? 'text-indigo-600' : 'text-gray-400'}`}>{hasAny ? localCount : '0'}</span>
                     <span className="text-xs text-gray-400 leading-tight mt-0.5 truncate w-full">{type.label}</span>
                   </div>
                 )

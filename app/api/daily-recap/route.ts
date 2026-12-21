@@ -1,44 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
-import { getDayNumber } from '@/lib/utils'
+import { OUTREACH_GOAL, OUTREACH_TYPES, isLogComplete, hasLoggedActivity } from '@/lib/utils'
 import type { DailyLog, Profile, Streak } from '@/types'
 
-const RECAP_TIMEZONE = 'America/Denver'
-
-const METRIC_LABELS = [
-  'Diet',
-  'Outdoor workout',
-  'Indoor workout',
-  'Water (64 oz)',
-  'Reading (10 pg)',
-  'Progress photo',
-]
-
-function isDayComplete(log: DailyLog): boolean {
-  return (
-    log.diet_complete &&
-    log.outdoor_workout_complete &&
-    log.indoor_workout_complete &&
-    log.water_oz >= 64 &&
-    log.pages_read >= 10 &&
-    !!log.progress_picture_url?.trim()
-  )
-}
-
-function countMetrics(log: DailyLog): number {
-  let n = 0
-  if (log.diet_complete) n++
-  if (log.outdoor_workout_complete) n++
-  if (log.indoor_workout_complete) n++
-  if (log.water_oz >= 64) n++
-  if (log.pages_read >= 10) n++
-  if (log.progress_picture_url?.trim()) n++
-  return n
-}
-
-function hasAnyActivity(log: DailyLog): boolean {
-  return countMetrics(log) > 0
-}
+const DEFAULT_TIMEZONE = 'America/Denver'
+const CHALLENGE_DAYS = 75
 
 function authorizeCron(request: Request): { ok: true } | { ok: false; response: NextResponse } {
   const cronSecret = process.env.CRON_SECRET
@@ -50,10 +16,33 @@ function authorizeCron(request: Request): { ok: true } | { ok: false; response: 
 
   if (bearer === cronSecret || querySecret === cronSecret) return { ok: true }
 
-  return {
-    ok: false,
-    response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
-  }
+  return { ok: false, response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) }
+}
+
+function dateInTz(tz: string, offsetDays = 0): string {
+  const base = new Date(Date.now() + offsetDays * 86_400_000)
+  return base.toLocaleDateString('en-CA', { timeZone: tz })
+}
+
+function daysBetween(a: string, b: string): number {
+  return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86_400_000)
+}
+
+function lifeMissed(log: DailyLog): string[] {
+  const missed: string[] = []
+  if (!log.diet_complete) missed.push('diet')
+  if (!log.outdoor_workout_complete) missed.push('workout')
+  if (log.water_oz < 64) missed.push('water')
+  if (log.pages_read < 10) missed.push('reading')
+  if (!log.progress_picture_url?.trim()) missed.push('photo')
+  return missed
+}
+
+function outreachBreakdown(log: DailyLog): string {
+  const parts = OUTREACH_TYPES
+    .filter(t => (log.outreach_details?.[t.key] ?? 0) > 0)
+    .map(t => `${log.outreach_details[t.key]} ${t.label.toLowerCase()}`)
+  return parts.length ? ` (${parts.join(', ')})` : ''
 }
 
 export async function GET(request: Request) {
@@ -69,6 +58,8 @@ export async function GET(request: Request) {
   }
 
   const { searchParams } = new URL(request.url)
+
+  // Connectivity test: posts exactly the text given, nothing from the database.
   const customMsg = searchParams.get('msg')
   if (customMsg) {
     const res = await fetch(webhookUrl, {
@@ -81,82 +72,108 @@ export async function GET(request: Request) {
   }
 
   if (!serviceKey || !supabaseUrl) {
-    return NextResponse.json({
-      error: 'SUPABASE_SERVICE_ROLE_KEY or NEXT_PUBLIC_SUPABASE_URL not configured',
-    }, { status: 500 })
+    return NextResponse.json({ error: 'SUPABASE_SERVICE_ROLE_KEY or NEXT_PUBLIC_SUPABASE_URL not configured' }, { status: 500 })
   }
 
   const supabase = createClient(supabaseUrl, serviceKey)
 
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: RECAP_TIMEZONE })
-
   const [
     { data: profiles, error: profilesError },
-    { data: todayLogs, error: logsError },
-    { data: streaks, error: streaksError },
     { data: settingsRows, error: settingsError },
   ] = await Promise.all([
     supabase.from('profiles').select('*').eq('is_active', true).order('first_name'),
-    supabase.from('daily_logs').select('*').eq('log_date', today),
-    supabase.from('streaks').select('*'),
     supabase.from('challenge_settings').select('*').order('created_at', { ascending: false }).limit(1),
   ])
 
-  if (profilesError || logsError || streaksError || settingsError) {
+  if (profilesError || settingsError) {
     return NextResponse.json({
       error: 'Database query failed',
       profilesError: profilesError?.message,
-      logsError: logsError?.message,
-      streaksError: streaksError?.message,
       settingsError: settingsError?.message,
     }, { status: 500 })
   }
 
   const startDate: string = settingsRows?.[0]?.start_date ?? '2026-12-22'
-  const dayNumber = getDayNumber(startDate)
+  const endDate: string = settingsRows?.[0]?.end_date ?? '2027-03-06'
 
-  if (dayNumber <= 0) {
-    return NextResponse.json({ ok: true, skipped: true, reason: 'Challenge has not started yet' })
+  // The recap covers "yesterday" in the default timezone, so it reflects a finished day.
+  // ?date=YYYY-MM-DD overrides it (useful for testing).
+  const dateOverride = searchParams.get('date')
+  const recapDate = dateOverride && /^\d{4}-\d{2}-\d{2}$/.test(dateOverride) ? dateOverride : dateInTz(DEFAULT_TIMEZONE, -1)
+
+  if (recapDate < startDate) {
+    return NextResponse.json({ ok: true, skipped: true, reason: `Challenge starts ${startDate}` })
+  }
+  if (recapDate > endDate) {
+    return NextResponse.json({ ok: true, skipped: true, reason: 'Challenge has ended' })
   }
 
-  const daysLeft = Math.max(0, 75 - dayNumber)
+  const dayNumber = Math.min(CHALLENGE_DAYS, daysBetween(startDate, recapDate) + 1)
+  const daysLeft = Math.max(0, CHALLENGE_DAYS - dayNumber)
 
-  const logMap = new Map((todayLogs ?? []).map((l: DailyLog) => [l.user_id, l]))
-  const streakMap = new Map((streaks ?? []).map((s: Streak) => [s.user_id, s]))
+  const [
+    { data: logs, error: logsError },
+    { data: streaks, error: streaksError },
+  ] = await Promise.all([
+    supabase.from('daily_logs').select('*').eq('log_date', recapDate),
+    supabase.from('streaks').select('*'),
+  ])
 
-  const memberLines = (profiles ?? []).map((p: Profile) => {
-    const log = logMap.get(p.id)
-    const currentStreak = streakMap.get(p.id)?.current_streak ?? 0
+  if (logsError || streaksError) {
+    return NextResponse.json({
+      error: 'Database query failed',
+      logsError: logsError?.message,
+      streaksError: streaksError?.message,
+    }, { status: 500 })
+  }
 
-    if (!log || !hasAnyActivity(log)) {
-      return `❌ *${p.first_name} ${p.last_name}* — Not logged yet`
+  const logFor = (userId: string, type: 'life' | 'business') =>
+    (logs ?? []).find((l: DailyLog) => l.user_id === userId && l.challenge_type === type)
+  const streakFor = (userId: string, type: 'life' | 'business') =>
+    (streaks ?? []).find((s: Streak) => s.user_id === userId && s.challenge_type === type)?.current_streak ?? 0
+
+  let completeCount = 0
+  let totalTracks = 0
+
+  const memberBlocks = (profiles ?? []).map((p: Profile) => {
+    const name = `${p.first_name} ${p.last_name}`
+    const life = logFor(p.id, 'life')
+    const biz = logFor(p.id, 'business')
+
+    totalTracks += 2
+
+    let lifeLine: string
+    if (!life || !hasLoggedActivity(life)) {
+      lifeLine = '• Life: not logged'
+    } else if (isLogComplete(life, 'life')) {
+      completeCount++
+      lifeLine = `• Life: complete, ${streakFor(p.id, 'life')}-day streak`
+    } else {
+      lifeLine = `• Life: ${5 - lifeMissed(life).length}/5 (missed ${lifeMissed(life).join(', ')})`
     }
 
-    if (isDayComplete(log)) {
-      return `✅ *${p.first_name} ${p.last_name}* — All requirements complete  🔥 ${currentStreak}-day streak`
+    let bizLine: string
+    if (!biz || biz.outreach_count <= 0) {
+      bizLine = '• Business: not logged'
+    } else if (isLogComplete(biz, 'business')) {
+      completeCount++
+      bizLine = `• Business: ${biz.outreach_count}/${OUTREACH_GOAL}${outreachBreakdown(biz)}, ${streakFor(p.id, 'business')}-day streak`
+    } else {
+      bizLine = `• Business: ${biz.outreach_count}/${OUTREACH_GOAL}${outreachBreakdown(biz)}`
     }
 
-    const missed: string[] = []
-    if (!log.diet_complete) missed.push(METRIC_LABELS[0])
-    if (!log.outdoor_workout_complete) missed.push(METRIC_LABELS[1])
-    if (!log.indoor_workout_complete) missed.push(METRIC_LABELS[2])
-    if (log.water_oz < 64) missed.push(METRIC_LABELS[3])
-    if (log.pages_read < 10) missed.push(METRIC_LABELS[4])
-    if (!log.progress_picture_url?.trim()) missed.push(METRIC_LABELS[5])
-
-    const n = countMetrics(log)
-    return `⚠️ *${p.first_name} ${p.last_name}* — ${n}/6  _(missed: ${missed.join(', ')})_`
+    return `*${name}*\n${lifeLine}\n${bizLine}`
   })
 
-  const allComplete = memberLines.every(l => l.startsWith('✅'))
-  const footer = allComplete
-    ? `🏆 Everyone crushed it today! Day ${dayNumber} of 75 · ${daysLeft} days remaining.`
-    : `Day ${dayNumber} of 75 · ${daysLeft} day${daysLeft !== 1 ? 's' : ''} remaining.`
+  const everyone = completeCount === totalTracks && totalTracks > 0
+  const footer = everyone
+    ? `Everyone finished both tracks. Day ${dayNumber} of ${CHALLENGE_DAYS}, ${daysLeft} days remaining.`
+    : `${completeCount} of ${totalTracks} tracks complete. Day ${dayNumber} of ${CHALLENGE_DAYS}, ${daysLeft} day${daysLeft !== 1 ? 's' : ''} remaining.`
 
   const message = [
-    `📊 *75 Hard — Day ${dayNumber} Recap* (${today})`,
+    `*75 Hard: Day ${dayNumber} recap* (${recapDate})`,
     '',
-    ...memberLines,
+    memberBlocks.join('\n\n'),
     '',
     `_${footer}_`,
   ].join('\n')
@@ -166,22 +183,17 @@ export async function GET(request: Request) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text: message }),
   })
-
   const slackBody = await slackRes.text()
 
   if (!slackRes.ok) {
-    return NextResponse.json({
-      error: 'Slack delivery failed',
-      slackStatus: slackRes.status,
-      slackBody,
-    }, { status: 502 })
+    return NextResponse.json({ error: 'Slack delivery failed', slackStatus: slackRes.status, slackBody }, { status: 502 })
   }
 
   return NextResponse.json({
     ok: true,
     day: dayNumber,
-    today,
-    timezone: RECAP_TIMEZONE,
+    recapDate,
+    timezone: DEFAULT_TIMEZONE,
     members: (profiles ?? []).length,
     message,
   })

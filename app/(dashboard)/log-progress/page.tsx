@@ -1,20 +1,25 @@
 'use client'
 
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, Suspense } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { getDailyLog, getProfile } from '@/lib/db'
-import { getTodayDate, hasLoggedActivity } from '@/lib/utils'
+import { getTodayDate, hasLoggedActivity, formatDate } from '@/lib/utils'
 import DailyLogForm from '@/components/DailyLogForm'
 import NavBar from '@/components/NavBar'
 import type { Profile, DailyLog, ChallengeType } from '@/types'
 import { Heart, Briefcase } from 'lucide-react'
 
-export default function LogProgressPage() {
+function LogProgressInner() {
+  const searchParams = useSearchParams()
+  const dateParam = searchParams.get('date')
+  const trackParam = searchParams.get('track')
   const [profile, setProfile] = useState<Profile | null>(null)
   const [logs, setLogs] = useState<Record<ChallengeType, DailyLog | null>>({ life: null, business: null })
   const [today, setToday] = useState('')
+  const [isBackfill, setIsBackfill] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState<ChallengeType>('life')
+  const [activeTab, setActiveTab] = useState<ChallengeType>(trackParam === 'business' ? 'business' : 'life')
   const [animating, setAnimating] = useState(false)
   const prevTab = useRef<ChallengeType>('life')
 
@@ -27,7 +32,9 @@ export default function LogProgressPage() {
       const p = await getProfile(user.id)
       if (!p) { window.location.href = '/my-profile'; return }
 
-      const todayStr = getTodayDate(p.timezone)
+      const realToday = getTodayDate(p.timezone)
+      // Accept a past date; never a future one
+      const todayStr = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) && dateParam <= realToday ? dateParam : realToday
       const [lifeLog, businessLog] = await Promise.all([
         getDailyLog(user.id, todayStr, 'life'),
         getDailyLog(user.id, todayStr, 'business'),
@@ -35,11 +42,12 @@ export default function LogProgressPage() {
 
       setProfile(p)
       setToday(todayStr)
+      setIsBackfill(todayStr !== realToday)
       setLogs({ life: lifeLog, business: businessLog })
       setLoading(false)
     }
     load()
-  }, [])
+  }, [dateParam])
 
   function switchTab(tab: ChallengeType) {
     if (tab === activeTab) return
@@ -69,10 +77,19 @@ export default function LogProgressPage() {
 
         {/* Page header */}
         <div className="mb-5">
-          <h1 className="text-2xl text-gray-900" style={{ fontFamily: 'var(--font-headline)' }}>Log Today</h1>
+          <h1 className="text-2xl text-gray-900" style={{ fontFamily: 'var(--font-headline)' }}>
+            {isBackfill ? 'Edit Past Day' : 'Log Today'}
+          </h1>
           <p className="text-sm text-gray-500 mt-0.5">
-            {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+            {isBackfill
+              ? formatDate(today)
+              : new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
           </p>
+          {isBackfill && (
+            <div className="mt-2 text-xs bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg px-3 py-1.5 inline-block">
+              Logging progress for a past day
+            </div>
+          )}
         </div>
 
         {/* Track switcher tabs */}
@@ -104,7 +121,7 @@ export default function LogProgressPage() {
         </div>
 
         {/* Existing log notice */}
-        {existingLog && hasLoggedActivity(existingLog) && (
+        {!isBackfill && existingLog && hasLoggedActivity(existingLog) && (
           <div className="mb-4 text-xs bg-amber-50 border border-amber-200 text-amber-700 rounded-lg px-3 py-1.5 inline-block">
             You already have progress saved for today — updating your entry
           </div>
@@ -119,16 +136,28 @@ export default function LogProgressPage() {
           }}
         >
           <DailyLogForm
-            key={activeTab}
+            key={`${activeTab}-${today}`}
             userId={profile.id}
             today={today}
             existingLog={existingLog}
             dietGuidelines={profile.diet_guidelines}
             challengeType={activeTab}
-            onSuccess={() => { window.location.href = '/' }}
+            onSuccess={() => { window.location.href = isBackfill ? '/my-profile' : '/' }}
           />
         </div>
       </main>
     </div>
+  )
+}
+
+export default function LogProgressPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-gray-400 text-sm">Loading…</div>
+      </div>
+    }>
+      <LogProgressInner />
+    </Suspense>
   )
 }

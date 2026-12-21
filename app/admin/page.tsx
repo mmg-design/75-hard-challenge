@@ -110,6 +110,8 @@ export default function AdminPage() {
       water_oz: manualWater,
       pages_read: manualPages,
       progress_picture_url: null,
+      outreach_details: {},
+      reading_lesson: null,
       outreach_count: 0,
     })
     if (!error) {

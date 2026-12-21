@@ -4,20 +4,21 @@ import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
-import { isLogComplete, countMetrics, formatDate } from '@/lib/utils'
+import { isLogComplete, countMetrics, formatDate, hasLoggedActivity, OUTREACH_GOAL, OUTREACH_TYPES } from '@/lib/utils'
+import { Salad, Footprints, Droplets, BookOpen } from 'lucide-react'
+import TrackToggle from '@/components/TrackToggle'
 import NavBar from '@/components/NavBar'
 import ProfileStats from '@/components/ProfileStats'
 import ContributionGarden from '@/components/ContributionGarden'
 import ProfileCalendar from '@/components/ProfileCalendar'
 import PhotoLightbox from '@/components/PhotoLightbox'
-import type { DailyLog, Profile, Streak, ChallengeSettings } from '@/types'
+import type { DailyLog, Profile, Streak, ChallengeSettings, ChallengeType } from '@/types'
 
 const METRIC_DEFS = [
-  { icon: '🥗', label: 'Diet',    done: (l: DailyLog) => l.diet_complete },
-  { icon: '🏃', label: 'Outdoor', done: (l: DailyLog) => l.outdoor_workout_complete },
-  { icon: '🏋️', label: 'Indoor',  done: (l: DailyLog) => l.indoor_workout_complete },
-  { icon: '💧', label: 'Water',   done: (l: DailyLog) => l.water_oz >= 64,   detail: (l: DailyLog) => `${l.water_oz} oz` },
-  { icon: '📖', label: 'Reading', done: (l: DailyLog) => l.pages_read >= 10, detail: (l: DailyLog) => `${l.pages_read} pg` },
+  { Icon: Salad,      label: 'Diet',    done: (l: DailyLog) => l.diet_complete },
+  { Icon: Footprints, label: 'Workout', done: (l: DailyLog) => l.outdoor_workout_complete },
+  { Icon: Droplets,   label: 'Water',   done: (l: DailyLog) => l.water_oz >= 64,   detail: (l: DailyLog) => `${l.water_oz} oz` },
+  { Icon: BookOpen,   label: 'Reading', done: (l: DailyLog) => l.pages_read >= 10, detail: (l: DailyLog) => `${l.pages_read} pg` },
 ]
 
 export default function MemberProfilePage() {
@@ -27,8 +28,9 @@ export default function MemberProfilePage() {
 
   const [currentProfile, setCurrentProfile] = useState<Profile | null>(null)
   const [memberProfile, setMemberProfile] = useState<Profile | null>(null)
-  const [streak, setStreak] = useState<Streak | null>(null)
-  const [logs, setLogs] = useState<DailyLog[]>([])
+  const [streaks, setStreaks] = useState<Streak[]>([])
+  const [allLogs, setAllLogs] = useState<DailyLog[]>([])
+  const [track, setTrack] = useState<ChallengeType>('life')
   const [startDate, setStartDate] = useState('2026-12-22')
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
@@ -48,7 +50,7 @@ export default function MemberProfilePage() {
       ] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', user.id).single(),
         supabase.from('profiles').select('*').eq('id', id).single(),
-        supabase.from('streaks').select('*').eq('user_id', id).single(),
+        supabase.from('streaks').select('*').eq('user_id', id),
         supabase.from('challenge_settings').select('*').order('created_at', { ascending: false }).limit(1),
       ])
 
@@ -64,9 +66,9 @@ export default function MemberProfilePage() {
 
       setCurrentProfile(cp as Profile)
       setMemberProfile(mp as Profile)
-      setStreak(st as Streak | null)
+      setStreaks((st ?? []) as Streak[])
       setStartDate(start)
-      setLogs((logsData ?? []) as DailyLog[])
+      setAllLogs((logsData ?? []) as DailyLog[])
       setLoading(false)
     }
     load()
@@ -89,8 +91,11 @@ export default function MemberProfilePage() {
     )
   }
 
-  const sortedLogs = [...logs].sort((a, b) => b.log_date.localeCompare(a.log_date))
-  const progressPics = logs.filter(l => l.progress_picture_url).sort((a, b) => b.log_date.localeCompare(a.log_date))
+  const isBusiness = track === 'business'
+  const logs = allLogs.filter(l => (l.challenge_type ?? 'life') === track)
+  const streak = streaks.find(x => (x.challenge_type ?? 'life') === track) ?? null
+  const sortedLogs = [...logs].filter(l => hasLoggedActivity(l)).sort((a, b) => b.log_date.localeCompare(a.log_date))
+  const progressPics = allLogs.filter(l => l.progress_picture_url).sort((a, b) => b.log_date.localeCompare(a.log_date))
 
   return (
     <div className="min-h-screen">
@@ -105,13 +110,15 @@ export default function MemberProfilePage() {
 
           {/* ── Left sidebar (sticky on desktop) ── */}
           <div className="w-full md:w-80 shrink-0 md:sticky md:top-6 space-y-4">
-            <ProfileStats profile={memberProfile} streak={streak} logs={logs} />
+            <ProfileStats profile={memberProfile} streak={streak} logs={logs} challengeType={track} />
           </div>
 
           {/* ── Right main content ── */}
           <div className="flex-1 min-w-0 space-y-5">
 
-            <ProfileCalendar logs={logs} startDate={startDate} allowEdit={currentProfile.id === memberProfile.id} />
+            <TrackToggle value={track} onChange={setTrack} />
+
+            <ProfileCalendar logs={logs} startDate={startDate} allowEdit={currentProfile.id === memberProfile.id} challengeType={track} />
 
             <ContributionGarden
               logs={logs}
@@ -119,6 +126,7 @@ export default function MemberProfilePage() {
               userId={id}
               userName={memberProfile.first_name}
               userPicUrl={memberProfile.profile_picture_url}
+              challengeType={track}
             />
 
             {/* Day-by-day log history */}
@@ -128,11 +136,13 @@ export default function MemberProfilePage() {
                   <h3 className="font-semibold text-gray-900">Daily Log History</h3>
                   <p className="text-xs text-gray-400 mt-0.5">{sortedLogs.length} day{sortedLogs.length !== 1 ? 's' : ''} logged</p>
                 </div>
-                <div className="flex gap-2 text-base" title="Diet · Outdoor · Indoor · Water · Reading">
-                  {METRIC_DEFS.map(m => (
-                    <span key={m.label} title={m.label}>{m.icon}</span>
-                  ))}
-                </div>
+                {!isBusiness && (
+                  <div className="flex gap-2.5 text-gray-400">
+                    {METRIC_DEFS.map(m => (
+                      <span key={m.label} title={m.label}><m.Icon className="w-4 h-4" /></span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {sortedLogs.length === 0 ? (
@@ -140,8 +150,8 @@ export default function MemberProfilePage() {
               ) : (
                 <div className="divide-y divide-black/[0.06]">
                   {sortedLogs.map(log => {
-                    const complete = isLogComplete(log)
-                    const metrics = countMetrics(log)
+                    const complete = isLogComplete(log, track)
+                    const metrics = countMetrics(log, track)
                     return (
                       <div key={log.id} className="px-5 py-3 flex items-center gap-3">
                         <div className="w-14 shrink-0">
@@ -153,6 +163,16 @@ export default function MemberProfilePage() {
                           </p>
                         </div>
 
+                        {isBusiness ? (
+                          <div className="flex flex-wrap gap-1.5 flex-1">
+                            <span className="text-sm font-semibold text-gray-900 tabular-nums mr-1">{log.outreach_count}</span>
+                            {OUTREACH_TYPES.filter(t => (log.outreach_details?.[t.key] ?? 0) > 0).map(t => (
+                              <span key={t.key} className="text-[11px] rounded-full bg-indigo-50 text-indigo-700 px-2 py-0.5 tabular-nums">
+                                {t.label} {log.outreach_details[t.key]}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
                         <div className="flex gap-2.5 flex-1">
                           {METRIC_DEFS.map(m => {
                             const done = m.done(log)
@@ -162,7 +182,7 @@ export default function MemberProfilePage() {
                                 title={'detail' in m && m.detail ? `${m.label}: ${m.detail(log)}` : m.label}
                                 className={`flex flex-col items-center transition-opacity ${done ? 'opacity-100' : 'opacity-20'}`}
                               >
-                                <span className="text-lg leading-none">{m.icon}</span>
+                                <m.Icon className={`w-[18px] h-[18px] ${done ? 'text-teal-500' : 'text-gray-400'}`} />
                                 {'detail' in m && m.detail && (
                                   <span className={`text-[10px] leading-none mt-0.5 font-medium ${done ? 'text-teal-600' : 'text-gray-400'}`}>
                                     {m.detail(log)}
@@ -172,15 +192,16 @@ export default function MemberProfilePage() {
                             )
                           })}
                         </div>
+                        )}
 
                         <span className={`shrink-0 text-xs font-semibold rounded-full px-2 py-1 ${
                           complete
-                            ? 'bg-teal-100 text-teal-700'
-                            : metrics >= 3
+                            ? isBusiness ? 'bg-indigo-100 text-indigo-700' : 'bg-teal-100 text-teal-700'
+                            : isBusiness || metrics >= 3
                             ? 'bg-amber-50 text-amber-600'
                             : 'bg-red-50 text-red-400'
                         }`}>
-                          {complete ? '✓ All' : `${metrics}/5`}
+                          {complete ? (isBusiness ? `✓ ${OUTREACH_GOAL}` : '✓ All') : isBusiness ? `${log.outreach_count}/${OUTREACH_GOAL}` : `${metrics}/5`}
                         </span>
                       </div>
                     )
@@ -221,7 +242,7 @@ export default function MemberProfilePage() {
                           {formatDate(log.log_date)}
                         </span>
                       </div>
-                      {isLogComplete(log) && (
+                      {isLogComplete(log, 'life') && (
                         <div className="absolute top-1 right-1 w-5 h-5 bg-teal-500 rounded-full flex items-center justify-center">
                           <span className="text-white text-xs font-bold">✓</span>
                         </div>
@@ -237,7 +258,7 @@ export default function MemberProfilePage() {
                 photos={progressPics.map(l => ({
                   url: l.progress_picture_url!,
                   date: l.log_date,
-                  complete: isLogComplete(l),
+                  complete: isLogComplete(l, 'life'),
                 }))}
                 initialIndex={lightboxIndex}
                 onClose={() => setLightboxIndex(null)}
