@@ -66,7 +66,7 @@ export function milestoneToastMessage(
     case 'diet':
       return `🥗 ${firstName} completed dietary compliance`
     case 'outdoor':
-      return `🏃 ${firstName} finished the outdoor workout`
+      return `🏃 ${firstName} finished their workout`
     case 'water':
       return `💧 ${firstName} hit the water goal (${log.water_oz} oz)`
     case 'reading_pages':
@@ -91,7 +91,7 @@ export function milestoneSlackLine(
     case 'diet':
       return `🥗 ${full} — Diet goal complete`
     case 'outdoor':
-      return `🏃 ${full} — Outdoor workout complete`
+      return `🏃 ${full} — Workout complete`
     case 'water':
       return `💧 ${full} — Water goal (${log.water_oz} oz)`
     case 'reading_pages':

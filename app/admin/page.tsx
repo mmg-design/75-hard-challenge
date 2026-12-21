@@ -275,7 +275,7 @@ export default function AdminPage() {
             <div className="space-y-2">
               {[
                 { label: 'Diet complete', val: manualDiet, set: setManualDiet },
-                { label: 'Outdoor workout', val: manualOutdoor, set: setManualOutdoor },
+                { label: 'Workout', val: manualOutdoor, set: setManualOutdoor },
                 { label: 'Indoor workout', val: manualIndoor, set: setManualIndoor },
               ].map(f => (
                 <label key={f.label} className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
